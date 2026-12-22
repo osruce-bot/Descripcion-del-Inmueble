@@ -184,6 +184,7 @@ export default function App() {
     );
     setOwnerName(prop.ownerName ? toTitleCase(prop.ownerName) : '');
     setAreaTechada(prop.sqft ? String(prop.sqft) : '');
+    setAntiguedad(prop.anioConstruccion || '');
 
     const fichaLines = [
       prop.systemId ? `ID Sigi / Sistema: ${prop.systemId}` : null,
@@ -242,6 +243,7 @@ export default function App() {
             whatsappMessage: waData?.whatsappMessage ?? undefined,
             listingUrl: waData?.listingUrl || undefined,
             videoUrl: waData?.videoUrl || undefined,
+            anioConstruccion: antiguedad.trim() || undefined,
           }
         : {
             createIfMissing: true,
@@ -261,6 +263,7 @@ export default function App() {
             whatsappMessage: waData?.whatsappMessage ?? undefined,
             listingUrl: waData?.listingUrl || undefined,
             videoUrl: waData?.videoUrl || undefined,
+            anioConstruccion: antiguedad.trim() || undefined,
           };
 
       const res = await fetch('/api/crm', {

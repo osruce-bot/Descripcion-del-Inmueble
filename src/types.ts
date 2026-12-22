@@ -99,6 +99,7 @@ export interface CrmProperty {
   sqft: number;
   parkingSpots: number;
   deposits: number;
+  anioConstruccion?: string;
   status: string;
   notes: string;
   adTitle?: string;

@@ -50,6 +50,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           sqft: Number(p.sqft) || 0,
           parkingSpots: Number(p.parkingSpots) || 0,
           deposits: Number(p.deposits) || 0,
+          anioConstruccion: p.anioConstruccion ? String(p.anioConstruccion) : undefined,
           status: String(p.status || 'alta'),
           notes: String(p.notes || ''),
           adTitle: p.adTitle ? String(p.adTitle) : undefined,
@@ -97,6 +98,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         whatsappMessage?: string;
         listingUrl?: string;
         videoUrl?: string;
+        anioConstruccion?: string;
       };
 
       const now = new Date().toISOString();
@@ -114,6 +116,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           updatePayload.whatsappMessage = body.whatsappMessage;
         if (body.listingUrl !== undefined) updatePayload.listingUrl = body.listingUrl;
         if (body.videoUrl !== undefined) updatePayload.videoUrl = body.videoUrl;
+        if (body.anioConstruccion !== undefined)
+          updatePayload.anioConstruccion = body.anioConstruccion;
 
         await setDoc(ref, updatePayload, { merge: true });
         return res.status(200).json({ ok: true, propertyId: body.propertyId, adUpdatedAt: now });
@@ -153,6 +157,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           whatsappMessage: body.whatsappMessage || '',
           listingUrl: body.listingUrl || '',
           videoUrl: body.videoUrl || '',
+          anioConstruccion: body.anioConstruccion || '',
           adUpdatedAt: now,
           createdAt: now,
           updatedAt: now,
