@@ -1,7 +1,7 @@
 {
   "id": "mxz7v3dv-bi5u",
   "createdAt": "2026-12-22T21:29:11.395Z",
-  "updatedAt": "2026-12-22T21:38:37.584Z",
+  "updatedAt": "2026-12-22T21:41:47.420Z",
   "title": "DEPARTAMENTO EN ALQUILER EN MIRAFLORES | 133 M² | 2 HAB. | 2.5 BAÑOS | 2 COCHERAS",
   "sections": [
     {
@@ -89,6 +89,8 @@
   "mascotas": "No",
   "adId": "PROP-1878",
   "ownerName": "Augusto Monge",
+  "suiteLinked": true,
+  "suitePropertyId": "prop-1797584119439",
   "esConstructora": false,
   "omitirCertificadoVencido": false,
   "repoPath": "registros/departamento-en-alquiler-en-miraflores-133-m-2-h-mxz7v3dv-bi5u.json"
