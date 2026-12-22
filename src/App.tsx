@@ -1,0 +1,836 @@
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Building2,
+  Check,
+  Copy,
+  Database,
+  Download,
+  FileText,
+  FolderGit2,
+  HardHat,
+  History,
+  Loader2,
+  MapPin,
+  Paperclip,
+  Plus,
+  Save,
+  Search,
+  Sparkles,
+  Trash2,
+  X,
+  AlertCircle,
+  ExternalLink,
+} from 'lucide-react';
+import type {
+  AttachmentFile,
+  GeneratedAdResponse,
+  PropertyRecord,
+  StorageInfo,
+} from './types';
+import { processUploadedFile } from './utils/fileReader';
+import { exportAdToDocx } from './utils/exportDocx';
+import { exportAdToPdf } from './utils/exportPdf';
+
+const LOCAL_STORAGE_KEY = 'descripcion_inmueble_records_v1';
+
+export default function App() {
+  // Input state
+  const [rawInput, setRawInput] = useState('');
+  const [exactAddress, setExactAddress] = useState('');
+  const [esConstructora, setEsConstructora] = useState(false);
+  const [omitirCertificadoVencido, setOmitirCertificadoVencido] = useState(false);
+  const [attachments, setAttachments] = useState<AttachmentFile[]>([]);
+  const [clarifications, setClarifications] = useState('');
+
+  // Generation state
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<GeneratedAdResponse | null>(null);
+  const [activeRecordId, setActiveRecordId] = useState<string | null>(null);
+  const [activeRepoPath, setActiveRepoPath] = useState<string | undefined>(undefined);
+  const [activeSha, setActiveSha] = useState<string | undefined>(undefined);
+
+  // UI feedback state
+  const [copied, setCopied] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState<string | null>(null);
+  const [isDrawerOpen, setIsDrawerOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  // Records & storage state
+  const [records, setRecords] = useState<PropertyRecord[]>([]);
+  const [storageInfo, setStorageInfo] = useState<StorageInfo>({
+    mode: 'local',
+    configured: false,
+  });
+  const [isLoadingRecords, setIsLoadingRecords] = useState(true);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    void loadRecords();
+  }, []);
+
+  async function loadRecords() {
+    setIsLoadingRecords(true);
+    try {
+      const res = await fetch('/api/records');
+      if (res.ok) {
+        const data = (await res.json()) as {
+          records: PropertyRecord[];
+          storage: StorageInfo;
+        };
+        setStorageInfo(data.storage);
+        if (data.storage.mode === 'github' || data.records.length > 0) {
+          setRecords(data.records);
+          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data.records));
+          return;
+        }
+      }
+    } catch {
+      // Fallback to localStorage below
+    } finally {
+      setIsLoadingRecords(false);
+    }
+
+    try {
+      const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
+      if (cached) {
+        setRecords(JSON.parse(cached) as PropertyRecord[]);
+      }
+    } catch {
+      setRecords([]);
+    }
+  }
+
+  async function handleFileSelect(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setError(null);
+    try {
+      const processed = await Promise.all(Array.from(files).map(processUploadedFile));
+      setAttachments((prev) => [...prev, ...processed]);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'No se pudo leer uno de los archivos adjuntos.'
+      );
+    }
+  }
+
+  function removeAttachment(id: string) {
+    setAttachments((prev) => prev.filter((a) => a.id !== id));
+  }
+
+  async function handleGenerate(withClarifications = false) {
+    if (!rawInput.trim() && attachments.length === 0) {
+      setError('Ingresa los datos del inmueble o adjunta una ficha, PDF o imagen.');
+      return;
+    }
+
+    setError(null);
+    setSaveMessage(null);
+    setIsGenerating(true);
+
+    try {
+      const res = await fetch('/api/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          rawInput,
+          exactAddress: exactAddress.trim() || undefined,
+          esConstructora,
+          omitirCertificadoVencido,
+          clarifications: withClarifications ? clarifications.trim() : undefined,
+          attachments: attachments.map((a) => ({
+            name: a.name,
+            mimeType: a.mimeType,
+            base64Data: a.base64Data,
+            extractedText: a.extractedText,
+          })),
+        }),
+      });
+
+      const data = (await res.json()) as GeneratedAdResponse & { error?: string };
+      if (!res.ok) {
+        throw new Error(data.error || 'Error al generar el anuncio.');
+      }
+
+      setResult(data);
+      if (data.status === 'ready') {
+        setClarifications('');
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error inesperado al redactar.');
+    } finally {
+      setIsGenerating(false);
+    }
+  }
+
+  async function handleSaveRecord() {
+    if (!result || result.status !== 'ready' || !result.title || !result.sections) return;
+    setIsSaving(true);
+    setSaveMessage(null);
+    setError(null);
+
+    const now = new Date().toISOString();
+    const id = activeRecordId || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+
+    const record: PropertyRecord = {
+      id,
+      createdAt:
+        records.find((r) => r.id === id)?.createdAt || now,
+      updatedAt: now,
+      title: result.title,
+      sections: result.sections,
+      plainText: result.plainText || '',
+      sources: result.sources || [],
+      metadata: result.metadata || {},
+      rawInput,
+      exactAddress: exactAddress.trim() || undefined,
+      esConstructora,
+      omitirCertificadoVencido,
+      repoPath: activeRepoPath,
+      sha: activeSha,
+    };
+
+    try {
+      const res = await fetch('/api/records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(record),
+      });
+
+      const data = (await res.json()) as {
+        record?: PropertyRecord;
+        mode?: 'github' | 'local';
+        error?: string;
+      };
+
+      if (!res.ok) {
+        // Still save in browser localStorage so user never loses work
+        const updated = [record, ...records.filter((r) => r.id !== id)];
+        setRecords(updated);
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updated));
+        setActiveRecordId(id);
+        throw new Error(data.error || 'No se pudo guardar en el servidor.');
+      }
+
+      const saved = data.record || record;
+      const updated = [saved, ...records.filter((r) => r.id !== saved.id)];
+      setRecords(updated);
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updated));
+      setActiveRecordId(saved.id);
+      setActiveRepoPath(saved.repoPath);
+      setActiveSha(saved.sha);
+      setSaveMessage(
+        data.mode === 'github'
+          ? 'Guardado en el repositorio GitHub'
+          : 'Guardado localmente'
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Error al guardar el registro.');
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
+  async function handleDeleteRecord(record: PropertyRecord) {
+    if (!confirm(`¿Eliminar el registro "${record.title}"?`)) return;
+    try {
+      if (record.repoPath) {
+        await fetch('/api/records', {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ repoPath: record.repoPath, sha: record.sha }),
+        });
+      }
+      const updated = records.filter((r) => r.id !== record.id);
+      setRecords(updated);
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updated));
+      if (activeRecordId === record.id) {
+        handleNewListing();
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'No se pudo eliminar el registro.');
+    }
+  }
+
+  function handleLoadRecord(record: PropertyRecord) {
+    setActiveRecordId(record.id);
+    setActiveRepoPath(record.repoPath);
+    setActiveSha(record.sha);
+    setRawInput(record.rawInput);
+    setExactAddress(record.exactAddress || '');
+    setEsConstructora(record.esConstructora);
+    setOmitirCertificadoVencido(record.omitirCertificadoVencido);
+    setAttachments([]);
+    setClarifications('');
+    setError(null);
+    setSaveMessage(null);
+    setResult({
+      status: 'ready',
+      title: record.title,
+      sections: record.sections,
+      plainText: record.plainText,
+      sources: record.sources,
+      metadata: record.metadata,
+    });
+    setIsDrawerOpen(false);
+  }
+
+  function handleNewListing() {
+    setActiveRecordId(null);
+    setActiveRepoPath(undefined);
+    setActiveSha(undefined);
+    setRawInput('');
+    setExactAddress('');
+    setEsConstructora(false);
+    setOmitirCertificadoVencido(false);
+    setAttachments([]);
+    setClarifications('');
+    setResult(null);
+    setError(null);
+    setSaveMessage(null);
+  }
+
+  async function handleCopy() {
+    if (!result?.plainText) return;
+    await navigator.clipboard.writeText(result.plainText);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  }
+
+  const filteredRecords = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    if (!q) return records;
+    return records.filter(
+      (r) =>
+        r.title.toLowerCase().includes(q) ||
+        r.metadata?.distrito?.toLowerCase().includes(q) ||
+        r.metadata?.tipoInmueble?.toLowerCase().includes(q) ||
+        r.metadata?.operacion?.toLowerCase().includes(q)
+    );
+  }, [records, searchQuery]);
+
+  return (
+    <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
+      {/* Header */}
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="h-9 w-9 rounded-lg bg-[#0B1F3A] text-white flex items-center justify-center shadow-sm">
+              <Building2 className="h-5 w-5" />
+            </div>
+            <div>
+              <h1 className="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight">
+                Descripción del Inmueble
+              </h1>
+              <p className="text-xs text-slate-500 hidden sm:block">
+                Redacción comercial inmobiliaria · Mercado Peruano
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 sm:gap-3">
+            <div
+              className={`hidden md:flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium border ${
+                storageInfo.mode === 'github'
+                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                  : 'bg-slate-100 text-slate-600 border-slate-200'
+              }`}
+              title={
+                storageInfo.mode === 'github'
+                  ? `Sincronizado con ${storageInfo.repo} (${storageInfo.branch})`
+                  : 'Configura GITHUB_TOKEN en Vercel para sincronizar registros en tu repositorio'
+              }
+            >
+              {storageInfo.mode === 'github' ? (
+                <>
+                  <FolderGit2 className="h-3.5 w-3.5" />
+                  <span>Repo: {storageInfo.repo}</span>
+                </>
+              ) : (
+                <>
+                  <Database className="h-3.5 w-3.5" />
+                  <span>Modo Local</span>
+                </>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setIsDrawerOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
+            >
+              <History className="h-4 w-4 text-slate-500" />
+              <span>Registros</span>
+              <span className="ml-0.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                {records.length}
+              </span>
+            </button>
+
+            <button
+              type="button"
+              onClick={handleNewListing}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1F3A] px-3 py-2 text-xs sm:text-sm font-medium text-white hover:bg-[#132f57] transition shadow-sm"
+            >
+              <Plus className="h-4 w-4" />
+              <span className="hidden sm:inline">Nuevo</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
+        {error && (
+          <div className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
+            <AlertCircle className="h-5 w-5 shrink-0 text-red-600 mt-0.5" />
+            <div className="flex-1">{error}</div>
+            <button
+              type="button"
+              onClick={() => setError(null)}
+              className="text-red-500 hover:text-red-700"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          {/* Left Panel: Property Input */}
+          <section className="lg:col-span-5 space-y-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
+              <div className="flex items-center justify-between">
+                <h2 className="text-sm font-bold uppercase tracking-wider text-slate-700">
+                  Material del Inmueble
+                </h2>
+                {activeRecordId && (
+                  <span className="text-xs font-medium text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded-full">
+                    Editando registro
+                  </span>
+                )}
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1.5">
+                  Ficha técnica, características, borrador o notas del inmueble
+                </label>
+                <textarea
+                  value={rawInput}
+                  onChange={(e) => setRawInput(e.target.value)}
+                  rows={9}
+                  placeholder="Ej: Departamento en venta en Miraflores, 145 m² de área total, 3 dormitorios, 2 baños completos y baño de servicio, 2 cocheras lineales, piso 8, vista externa, antigüedad 6 años, cocina equipada..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/10 transition"
+                />
+              </div>
+
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600 mb-1.5">
+                  <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                  <span>Dirección exacta (opcional · solo para investigar referencias)</span>
+                </label>
+                <input
+                  type="text"
+                  value={exactAddress}
+                  onChange={(e) => setExactAddress(e.target.value)}
+                  placeholder="Ej: Av. Pardo y Aliaga 640, San Isidro (se excluirá del anuncio)"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/10 transition"
+                />
+              </div>
+
+              {/* Options */}
+              <div className="space-y-2 pt-1">
+                <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={esConstructora}
+                    onChange={(e) => setEsConstructora(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-[#0B1F3A] focus:ring-[#0B1F3A]"
+                  />
+                  <span className="flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                    <HardHat className="h-3.5 w-3.5 text-amber-600" />
+                    Anuncio dirigido a constructoras / desarrolladores
+                  </span>
+                </label>
+
+                <label className="flex items-center gap-2.5 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={omitirCertificadoVencido}
+                    onChange={(e) => setOmitirCertificadoVencido(e.target.checked)}
+                    className="h-4 w-4 rounded border-slate-300 text-[#0B1F3A] focus:ring-[#0B1F3A]"
+                  />
+                  <span className="text-xs font-medium text-slate-700">
+                    Omitir mención a certificado de parámetros vencido
+                  </span>
+                </label>
+              </div>
+
+              {/* Attachments */}
+              <div className="pt-1">
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept=".pdf,.docx,.txt,.md,.csv,image/*"
+                  onChange={(e) => void handleFileSelect(e.target.files)}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full flex items-center justify-center gap-2 rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs font-medium text-slate-600 hover:border-slate-400 hover:bg-slate-100/70 transition"
+                >
+                  <Paperclip className="h-4 w-4 text-slate-400" />
+                  <span>Adjuntar PDF, Word (.docx), estudio de cabida o imágenes</span>
+                </button>
+
+                {attachments.length > 0 && (
+                  <div className="mt-2.5 flex flex-wrap gap-2">
+                    {attachments.map((att) => (
+                      <span
+                        key={att.id}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700"
+                      >
+                        <FileText className="h-3.5 w-3.5 text-slate-500" />
+                        <span className="max-w-[160px] truncate">{att.name}</span>
+                        <button
+                          type="button"
+                          onClick={() => removeAttachment(att.id)}
+                          className="text-slate-400 hover:text-red-600"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <button
+                type="button"
+                disabled={isGenerating}
+                onClick={() => void handleGenerate(false)}
+                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#DC1C2E] px-4 py-3 text-sm font-semibold text-white hover:bg-[#b91525] disabled:opacity-60 transition shadow-sm"
+              >
+                {isGenerating ? (
+                  <>
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <span>Analizando y redactando...</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="h-4 w-4" />
+                    <span>Redactar Anuncio</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </section>
+
+          {/* Right Panel: Output / Q&A */}
+          <section className="lg:col-span-7 space-y-4">
+            {!result && !isGenerating && (
+              <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center shadow-sm">
+                <div className="mx-auto h-12 w-12 rounded-2xl bg-slate-100 flex items-center justify-center text-slate-400 mb-4">
+                  <FileText className="h-6 w-6" />
+                </div>
+                <h3 className="text-base font-semibold text-slate-800">
+                  Listo para redactar tu anuncio inmobiliario
+                </h3>
+                <p className="mt-1.5 text-sm text-slate-500 max-w-md mx-auto">
+                  Ingresa los datos o adjunta fichas y estudios. El sistema validará la
+                  información obligatoria, investigará referencias si indicas dirección y
+                  generará el anuncio en Word (.docx) y PDF justificado.
+                </p>
+              </div>
+            )}
+
+            {result?.status === 'needs_info' && (
+              <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-6 shadow-sm space-y-4">
+                <div className="flex items-start gap-3">
+                  <AlertCircle className="h-5 w-5 text-amber-600 shrink-0 mt-0.5" />
+                  <div>
+                    <h3 className="text-sm font-bold text-amber-900">
+                      Datos indispensables antes de redactar
+                    </h3>
+                    {result.clarificationNote && (
+                      <p className="mt-1 text-xs text-amber-800">
+                        {result.clarificationNote}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <ul className="list-disc pl-5 space-y-1.5 text-sm text-amber-950">
+                  {(result.questions || []).map((q, idx) => (
+                    <li key={idx}>{q}</li>
+                  ))}
+                </ul>
+
+                <div className="space-y-2.5 pt-2">
+                  <textarea
+                    value={clarifications}
+                    onChange={(e) => setClarifications(e.target.value)}
+                    rows={4}
+                    placeholder="Responde aquí todas las preguntas juntas..."
+                    className="w-full rounded-xl border border-amber-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-[#0B1F3A] focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    disabled={isGenerating || !clarifications.trim()}
+                    onClick={() => void handleGenerate(true)}
+                    className="inline-flex items-center gap-2 rounded-xl bg-[#0B1F3A] px-4 py-2.5 text-sm font-semibold text-white hover:bg-[#132f57] disabled:opacity-50 transition"
+                  >
+                    {isGenerating ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Sparkles className="h-4 w-4" />
+                    )}
+                    <span>Enviar respuestas y redactar</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {result?.status === 'ready' && result.title && result.sections && (
+              <>
+                <div className="rounded-2xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+                  {/* Action Toolbar */}
+                  <div className="border-b border-slate-200 bg-slate-50/80 px-5 py-3 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => void handleCopy()}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+                      >
+                        {copied ? (
+                          <>
+                            <Check className="h-3.5 w-3.5 text-emerald-600" />
+                            <span>Copiado</span>
+                          </>
+                        ) : (
+                          <>
+                            <Copy className="h-3.5 w-3.5" />
+                            <span>Copiar texto</span>
+                          </>
+                        )}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void exportAdToDocx(result.title!, result.sections!)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+                      >
+                        <Download className="h-3.5 w-3.5 text-blue-600" />
+                        <span>Word (.docx)</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => exportAdToPdf(result.title!, result.sections!)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
+                      >
+                        <Download className="h-3.5 w-3.5 text-red-600" />
+                        <span>PDF Justificado</span>
+                      </button>
+                    </div>
+
+                    <button
+                      type="button"
+                      disabled={isSaving}
+                      onClick={() => void handleSaveRecord()}
+                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1F3A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#132f57] disabled:opacity-60 transition"
+                    >
+                      {isSaving ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Save className="h-3.5 w-3.5" />
+                      )}
+                      <span>Guardar en Repositorio</span>
+                    </button>
+                  </div>
+
+                  {saveMessage && (
+                    <div className="bg-emerald-50 border-b border-emerald-200 px-5 py-2 text-xs font-medium text-emerald-800 flex items-center gap-1.5">
+                      <Check className="h-3.5 w-3.5" />
+                      <span>{saveMessage}</span>
+                    </div>
+                  )}
+
+                  {/* Ad Document Preview */}
+                  <div className="p-6 sm:p-8 space-y-5 text-slate-800">
+                    <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[#0B1F3A] leading-snug">
+                      {result.title}
+                    </h2>
+
+                    {result.sections.map((section, idx) => (
+                      <div key={idx} className="space-y-2">
+                        <h3 className="text-sm font-bold text-slate-900 tracking-wide">
+                          {section.heading}
+                        </h3>
+
+                        {section.type === 'bullets' ? (
+                          <ul className="list-disc pl-5 space-y-1 text-sm leading-relaxed text-slate-700">
+                            {section.content.map((item, i) => (
+                              <li key={i}>{item}</li>
+                            ))}
+                          </ul>
+                        ) : (
+                          <div className="space-y-2.5">
+                            {section.content.map((para, i) => (
+                              <p
+                                key={i}
+                                className="text-sm leading-relaxed text-slate-700 text-justify"
+                              >
+                                {para}
+                              </p>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Sources (Strictly outside the ad and .docx) */}
+                {result.sources && result.sources.length > 0 && (
+                  <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-2.5">
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-slate-500">
+                      Fuentes y referencias verificadas (fuera del anuncio)
+                    </h4>
+                    <ul className="space-y-1.5 text-xs text-slate-600">
+                      {result.sources.map((src, idx) => (
+                        <li key={idx} className="flex items-start gap-2">
+                          <span className="text-slate-400">•</span>
+                          <div>
+                            <span className="font-medium text-slate-800">{src.title}</span>
+                            {src.note && <span className="text-slate-500"> — {src.note}</span>}
+                            {src.url && (
+                              <a
+                                href={src.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="ml-1.5 inline-flex items-center gap-0.5 text-blue-600 hover:underline"
+                              >
+                                <span>Ver</span>
+                                <ExternalLink className="h-3 w-3" />
+                              </a>
+                            )}
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </>
+            )}
+          </section>
+        </div>
+      </main>
+
+      {/* Saved Records Drawer */}
+      {isDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-xs">
+          <div className="w-full max-w-md bg-white h-full shadow-2xl flex flex-col">
+            <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+              <div>
+                <h3 className="text-base font-bold text-slate-900">
+                  Registros Guardados
+                </h3>
+                <p className="text-xs text-slate-500">
+                  {storageInfo.mode === 'github'
+                    ? `Sincronizados en ${storageInfo.repo}`
+                    : 'Almacenamiento local'}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsDrawerOpen(false)}
+                className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <X className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="p-4 border-b border-slate-100">
+              <div className="relative">
+                <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Buscar por distrito, tipo o título..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
+              {isLoadingRecords ? (
+                <div className="flex items-center justify-center py-12 text-slate-400">
+                  <Loader2 className="h-5 w-5 animate-spin" />
+                </div>
+              ) : filteredRecords.length === 0 ? (
+                <p className="text-center text-xs text-slate-500 py-10">
+                  No hay registros guardados todavía.
+                </p>
+              ) : (
+                filteredRecords.map((rec) => (
+                  <div
+                    key={rec.id}
+                    className={`rounded-xl border p-3.5 transition ${
+                      activeRecordId === rec.id
+                        ? 'border-[#0B1F3A] bg-slate-50'
+                        : 'border-slate-200 hover:border-slate-300 bg-white'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <button
+                        type="button"
+                        onClick={() => handleLoadRecord(rec)}
+                        className="text-left flex-1"
+                      >
+                        <p className="text-xs font-bold text-slate-900 line-clamp-2">
+                          {rec.title}
+                        </p>
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                          {rec.metadata?.distrito && (
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5">
+                              {rec.metadata.distrito}
+                            </span>
+                          )}
+                          {rec.metadata?.operacion && (
+                            <span className="rounded bg-slate-100 px-1.5 py-0.5">
+                              {rec.metadata.operacion}
+                            </span>
+                          )}
+                          <span>
+                            {new Date(rec.updatedAt).toLocaleDateString('es-PE', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </span>
+                        </div>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => void handleDeleteRecord(rec)}
+                        className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition"
+                        title="Eliminar registro"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

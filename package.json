@@ -1,0 +1,35 @@
+{
+  "name": "descripcion-del-inmueble",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "tsc --noEmit",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@google/genai": "^1.0.0",
+    "@types/pdfmake": "^0.3.5",
+    "docx": "^9.1.1",
+    "file-saver": "^2.0.5",
+    "lucide-react": "^0.511.0",
+    "mammoth": "^1.9.0",
+    "pdfmake": "^0.2.18",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.4",
+    "@types/file-saver": "^2.0.7",
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.2",
+    "@types/react-dom": "^19.1.2",
+    "@vercel/node": "^5.1.0",
+    "@vitejs/plugin-react": "^4.4.1",
+    "tailwindcss": "^4.1.4",
+    "typescript": "~5.8.2",
+    "vite": "^6.3.2"
+  }
+}

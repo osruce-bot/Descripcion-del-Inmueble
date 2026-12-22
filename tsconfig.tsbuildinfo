@@ -1,0 +1,1 @@
+{"root":["./src/app.tsx","./src/main.tsx","./src/types.ts","./src/utils/exportdocx.ts","./src/utils/exportpdf.ts","./src/utils/filereader.ts","./api/generate.ts","./api/records.ts"],"version":"5.8.3"}
