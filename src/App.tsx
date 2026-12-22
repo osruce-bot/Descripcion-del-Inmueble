@@ -566,13 +566,33 @@ export default function App() {
     setError(null);
 
     const now = new Date().toISOString();
-    const id = activeRecordId || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const normAdId = normalizeForSearch(adId);
+    const normAddr = normalizeForSearch(exactAddress);
+    const normDist = normalizeForSearch(district);
+
+    const existingRecord =
+      records.find((r) => activeRecordId && r.id === activeRecordId) ||
+      records.find((r) => {
+        if (normAdId && normalizeForSearch(r.adId || '') === normAdId) return true;
+        if (
+          normAddr.length >= 5 &&
+          normalizeForSearch(r.exactAddress || '') === normAddr &&
+          (!normDist || normalizeForSearch(r.district || '') === normDist)
+        ) {
+          return true;
+        }
+        return false;
+      });
+
+    const id =
+      existingRecord?.id ||
+      activeRecordId ||
+      `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
     const waData = whatsappRef.current?.getExportData();
 
     const record: PropertyRecord = {
       id,
-      createdAt:
-        records.find((r) => r.id === id)?.createdAt || now,
+      createdAt: existingRecord?.createdAt || now,
       updatedAt: now,
       title: result.title,
       sections: result.sections,
@@ -608,8 +628,8 @@ export default function App() {
       whatsappMessage: waData?.whatsappMessage || undefined,
       esConstructora,
       omitirCertificadoVencido,
-      repoPath: activeRepoPath,
-      sha: activeSha,
+      repoPath: existingRecord?.repoPath || activeRepoPath,
+      sha: existingRecord?.sha || activeSha,
     };
 
     try {
