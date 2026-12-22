@@ -943,6 +943,28 @@ export default function App() {
         <div className="mx-auto w-full max-w-[1920px] px-4 sm:px-6 lg:px-8 flex items-center gap-2 py-2 overflow-x-auto">
           <button
             type="button"
+            onClick={() => setActiveWindow('historial')}
+            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition ${
+              activeWindow === 'historial'
+                ? 'bg-[#0B1F3A] text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <History className="h-4 w-4" />
+            <span>Historial de Registros</span>
+            <span
+              className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                activeWindow === 'historial'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-slate-100 text-slate-700'
+              }`}
+            >
+              {records.length}
+            </span>
+          </button>
+
+          <button
+            type="button"
             onClick={() => setActiveWindow('anuncio')}
             className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition ${
               activeWindow === 'anuncio'
@@ -990,28 +1012,6 @@ export default function App() {
                 Listo
               </span>
             )}
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setActiveWindow('historial')}
-            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition ${
-              activeWindow === 'historial'
-                ? 'bg-[#0B1F3A] text-white shadow-sm'
-                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
-            }`}
-          >
-            <History className="h-4 w-4" />
-            <span>Historial de Registros</span>
-            <span
-              className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
-                activeWindow === 'historial'
-                  ? 'bg-white/20 text-white'
-                  : 'bg-slate-100 text-slate-700'
-              }`}
-            >
-              {records.length}
-            </span>
           </button>
         </div>
       </div>
