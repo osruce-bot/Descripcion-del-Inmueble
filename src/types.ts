@@ -53,6 +53,11 @@ export interface PropertyRecord {
   metadata: PropertyMetadata;
   rawInput: string;
   exactAddress?: string;
+  district?: string;
+  areaTechada?: string;
+  areaLibre?: string;
+  adId?: string;
+  ownerName?: string;
   esConstructora: boolean;
   omitirCertificadoVencido: boolean;
   repoPath?: string;

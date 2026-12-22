@@ -25,6 +25,8 @@ import {
 } from 'lucide-react';
 import WhatsappWindow, { type WhatsappWindowHandle } from './components/WhatsappWindow';
 import CrmSyncModal from './components/CrmSyncModal';
+import DistrictAutocomplete from './components/DistrictAutocomplete';
+import { normalizeForSearch, toTitleCase } from './data/limaDistricts';
 import type {
   AttachmentFile,
   CrmProperty,
@@ -41,7 +43,12 @@ const LOCAL_STORAGE_KEY = 'descripcion_inmueble_records_v1';
 export default function App() {
   // Input state
   const [rawInput, setRawInput] = useState('');
+  const [adId, setAdId] = useState('');
   const [exactAddress, setExactAddress] = useState('');
+  const [ownerName, setOwnerName] = useState('');
+  const [district, setDistrict] = useState('');
+  const [areaTechada, setAreaTechada] = useState('');
+  const [areaLibre, setAreaLibre] = useState('');
   const [esConstructora, setEsConstructora] = useState(false);
   const [omitirCertificadoVencido, setOmitirCertificadoVencido] = useState(false);
   const [attachments, setAttachments] = useState<AttachmentFile[]>([]);
@@ -67,6 +74,8 @@ export default function App() {
   >('idle');
   const [isCrmModalOpen, setIsCrmModalOpen] = useState(false);
   const [linkedCrmProperty, setLinkedCrmProperty] = useState<CrmProperty | null>(null);
+  const [crmProperties, setCrmProperties] = useState<CrmProperty[]>([]);
+  const [autoMatchedNotice, setAutoMatchedNotice] = useState<string | null>(null);
   const [isSyncingCrm, setIsSyncingCrm] = useState(false);
   const [crmSyncMessage, setCrmSyncMessage] = useState<string | null>(null);
 
@@ -83,41 +92,97 @@ export default function App() {
 
   useEffect(() => {
     void loadRecords();
-    const params = new URLSearchParams(window.location.search);
-    const propId = params.get('propertyId');
-    if (propId) {
-      void loadCrmPropertyById(propId);
-    }
+    void preloadCrmProperties();
   }, []);
 
-  async function loadCrmPropertyById(propId: string) {
+  async function preloadCrmProperties() {
     try {
       const res = await fetch('/api/crm');
       if (!res.ok) return;
       const data = (await res.json()) as { properties?: CrmProperty[] };
-      const match = (data.properties || []).find(
-        (p) => p.id === propId || p.systemId === propId
-      );
-      if (match) {
-        handleSelectCrmProperty(match);
+      const list = data.properties || [];
+      setCrmProperties(list);
+      const params = new URLSearchParams(window.location.search);
+      const propId = params.get('propertyId');
+      if (propId) {
+        const match = list.find((p) => p.id === propId || p.systemId === propId);
+        if (match) handleSelectCrmProperty(match);
       }
     } catch {
       // ignore
     }
   }
 
+  // Auto-detect Suite/CRM ID when address, owner, or district matches a Suite record
+  useEffect(() => {
+    if (linkedCrmProperty || adId.trim() || crmProperties.length === 0) return;
+
+    const normAddr = normalizeForSearch(exactAddress);
+    const normOwner = normalizeForSearch(ownerName);
+    const normDist = normalizeForSearch(district);
+
+    if (normAddr.length < 5 && normOwner.length < 4) return;
+
+    const match = crmProperties.find((p) => {
+      const pAddr = normalizeForSearch(p.address);
+      const pOwner = normalizeForSearch(p.ownerName);
+      const pDist = normalizeForSearch(p.district);
+
+      const addrMatch =
+        normAddr.length >= 5 &&
+        pAddr.length >= 5 &&
+        (pAddr.includes(normAddr) || normAddr.includes(pAddr));
+
+      const ownerMatch =
+        normOwner.length >= 4 &&
+        pOwner.length >= 4 &&
+        (pOwner.includes(normOwner) || normOwner.includes(pOwner)) &&
+        (!normDist || !pDist || pDist === normDist);
+
+      return addrMatch || ownerMatch;
+    });
+
+    if (match) {
+      const detectedId = match.systemId || match.id;
+      setAdId(detectedId);
+      setLinkedCrmProperty(match);
+      setAutoMatchedNotice(`ID cargado desde Suite: ${detectedId}`);
+      if (!district && match.district) setDistrict(toTitleCase(match.district));
+      if (!exactAddress && match.address) setExactAddress(toTitleCase(match.address));
+      if (!ownerName && match.ownerName) setOwnerName(toTitleCase(match.ownerName));
+      if (!areaTechada && match.sqft) setAreaTechada(String(match.sqft));
+      const formattedPrice = match.price
+        ? `${match.currency === 'PEN' ? 'S/' : 'USD'} ${match.price.toLocaleString()}`
+        : '';
+      whatsappRef.current?.applyCrmData({
+        priceInfo: formattedPrice,
+        listingUrl: match.listingUrl || '',
+        videoUrl: match.videoUrl || '',
+      });
+    }
+  }, [exactAddress, ownerName, district, adId, linkedCrmProperty, crmProperties]);
+
   function handleSelectCrmProperty(prop: CrmProperty) {
     setLinkedCrmProperty(prop);
     setCrmSyncMessage(null);
+    setAutoMatchedNotice(null);
     setError(null);
+
+    setAdId(prop.systemId || prop.id);
+    setDistrict(prop.district ? toTitleCase(prop.district) : '');
+    setExactAddress(
+      prop.address ? toTitleCase(prop.address) : ''
+    );
+    setOwnerName(prop.ownerName ? toTitleCase(prop.ownerName) : '');
+    setAreaTechada(prop.sqft ? String(prop.sqft) : '');
 
     const fichaLines = [
       prop.systemId ? `ID Sigi / Sistema: ${prop.systemId}` : null,
       `Operación: ${prop.operationType}`,
       `Tipo de inmueble: ${prop.propertyType}`,
       prop.title ? `Título / Referencia: ${prop.title}` : null,
-      prop.district ? `Distrito: ${prop.district}${prop.province ? `, ${prop.province}` : ''}` : null,
-      prop.sqft ? `Área total: ${prop.sqft} m²` : null,
+      prop.district ? `Distrito: ${toTitleCase(prop.district)}${prop.province ? `, ${toTitleCase(prop.province)}` : ''}` : null,
+      prop.sqft ? `Área total / techada: ${prop.sqft} m²` : null,
       prop.beds ? `Habitaciones / Dormitorios: ${prop.beds}` : null,
       prop.baths ? `Baños: ${prop.baths}` : null,
       prop.parkingSpots ? `Estacionamientos / Cocheras: ${prop.parkingSpots}` : null,
@@ -126,9 +191,6 @@ export default function App() {
     ].filter(Boolean);
 
     setRawInput(fichaLines.join('\n'));
-    setExactAddress(
-      [prop.address, prop.district].filter(Boolean).join(', ')
-    );
 
     const formattedPrice = prop.price
       ? `${prop.currency === 'PEN' ? 'S/' : 'USD'} ${prop.price.toLocaleString()}`
@@ -295,19 +357,32 @@ export default function App() {
     setAttachments((prev) => prev.filter((a) => a.id !== id));
   }
 
+  function buildEnrichedRawInput(): string {
+    const structured = [
+      adId.trim() ? `ID del anuncio / Sigi: ${adId.trim()}` : null,
+      district.trim() ? `Distrito: ${toTitleCase(district.trim())}` : null,
+      areaTechada.trim() ? `Área techada: ${areaTechada.trim()} m²` : null,
+      areaLibre.trim() ? `Área libre: ${areaLibre.trim()} m²` : null,
+    ].filter(Boolean);
+
+    return [...structured, rawInput.trim()].filter(Boolean).join('\n');
+  }
+
   async function handleGenerateBoth() {
-    if (!rawInput.trim() && attachments.length === 0) {
+    const enriched = buildEnrichedRawInput();
+    if (!enriched && attachments.length === 0) {
       setError('Ingresa los datos del inmueble o adjunta una ficha, PDF o imagen.');
       return;
     }
     await Promise.all([
       handleGenerate(false),
-      whatsappRef.current?.triggerInitial({ rawInput, attachments }),
+      whatsappRef.current?.triggerInitial({ rawInput: enriched, attachments }),
     ]);
   }
 
   async function handleGenerate(withClarifications = false) {
-    if (!rawInput.trim() && attachments.length === 0) {
+    const enriched = buildEnrichedRawInput();
+    if (!enriched && attachments.length === 0) {
       setError('Ingresa los datos del inmueble o adjunta una ficha, PDF o imagen.');
       return;
     }
@@ -317,12 +392,16 @@ export default function App() {
     setIsGenerating(true);
 
     try {
+      const fullAddressForSearch = [exactAddress.trim(), district.trim()]
+        .filter(Boolean)
+        .join(', ');
+
       const res = await fetch('/api/generate', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          rawInput,
-          exactAddress: exactAddress.trim() || undefined,
+          rawInput: enriched,
+          exactAddress: fullAddressForSearch || undefined,
           esConstructora,
           omitirCertificadoVencido,
           clarifications: withClarifications ? clarifications.trim() : undefined,
@@ -372,6 +451,11 @@ export default function App() {
       metadata: result.metadata || {},
       rawInput,
       exactAddress: exactAddress.trim() || undefined,
+      district: district.trim() || undefined,
+      areaTechada: areaTechada.trim() || undefined,
+      areaLibre: areaLibre.trim() || undefined,
+      adId: adId.trim() || undefined,
+      ownerName: ownerName.trim() || undefined,
       esConstructora,
       omitirCertificadoVencido,
       repoPath: activeRepoPath,
@@ -445,7 +529,12 @@ export default function App() {
     setActiveRepoPath(record.repoPath);
     setActiveSha(record.sha);
     setRawInput(record.rawInput);
-    setExactAddress(record.exactAddress || '');
+    setExactAddress(record.exactAddress ? toTitleCase(record.exactAddress) : '');
+    setDistrict(record.district ? toTitleCase(record.district) : '');
+    setAreaTechada(record.areaTechada || '');
+    setAreaLibre(record.areaLibre || '');
+    setAdId(record.adId || '');
+    setOwnerName(record.ownerName ? toTitleCase(record.ownerName) : '');
     setEsConstructora(record.esConstructora);
     setOmitirCertificadoVencido(record.omitirCertificadoVencido);
     setAttachments([]);
@@ -468,7 +557,15 @@ export default function App() {
     setActiveRepoPath(undefined);
     setActiveSha(undefined);
     setRawInput('');
+    setAdId('');
     setExactAddress('');
+    setOwnerName('');
+    setDistrict('');
+    setAreaTechada('');
+    setAreaLibre('');
+    setLinkedCrmProperty(null);
+    setAutoMatchedNotice(null);
+    setCrmSyncMessage(null);
     setEsConstructora(false);
     setOmitirCertificadoVencido(false);
     setAttachments([]);
@@ -730,6 +827,98 @@ export default function App() {
                 )}
               </div>
 
+              {/* Structured Property Data */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    ID del anuncio (auto desde Suite si coincide)
+                  </label>
+                  <input
+                    type="text"
+                    value={adId}
+                    onChange={(e) => setAdId(e.target.value)}
+                    placeholder="Ej: PROP-1049 (opcional)"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  />
+                  {autoMatchedNotice && (
+                    <p className="mt-1 text-[11px] font-medium text-emerald-700">
+                      {autoMatchedNotice}
+                    </p>
+                  )}
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Distrito (Lima, Callao y Provincias)
+                  </label>
+                  <DistrictAutocomplete
+                    value={district}
+                    onChange={setDistrict}
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Área techada (m²)
+                  </label>
+                  <input
+                    type="text"
+                    value={areaTechada}
+                    onChange={(e) => setAreaTechada(e.target.value)}
+                    placeholder="Ej: 145"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Área libre (m²)
+                  </label>
+                  <input
+                    type="text"
+                    value={areaLibre}
+                    onChange={(e) => setAreaLibre(e.target.value)}
+                    placeholder="Ej: 35"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600 mb-1">
+                  <MapPin className="h-3.5 w-3.5 text-slate-400" />
+                  <span>Dirección del inmueble (para referencias y vínculo con Suite; excluida del anuncio)</span>
+                </label>
+                <input
+                  type="text"
+                  value={exactAddress}
+                  onChange={(e) => setExactAddress(toTitleCase(e.target.value))}
+                  onBlur={() => {
+                    if (exactAddress.trim()) setExactAddress(toTitleCase(exactAddress.trim()));
+                  }}
+                  placeholder="Ej: Av. Pardo Y Aliaga 640"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/10 transition"
+                />
+              </div>
+
+              <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Propietario (opcional · ayuda a detectar el ID en Suite)
+                </label>
+                <input
+                  type="text"
+                  value={ownerName}
+                  onChange={(e) => setOwnerName(toTitleCase(e.target.value))}
+                  onBlur={() => {
+                    if (ownerName.trim()) setOwnerName(toTitleCase(ownerName.trim()));
+                  }}
+                  placeholder="Ej: Juan Pérez"
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                />
+              </div>
+
               <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1.5">
                   Ficha técnica, características, borrador o notas del inmueble
@@ -737,23 +926,9 @@ export default function App() {
                 <textarea
                   value={rawInput}
                   onChange={(e) => setRawInput(e.target.value)}
-                  rows={9}
-                  placeholder="Ej: Departamento en venta en Miraflores, 145 m² de área total, 3 dormitorios, 2 baños completos y baño de servicio, 2 cocheras lineales, piso 8, vista externa, antigüedad 6 años, cocina equipada..."
+                  rows={7}
+                  placeholder="Ej: Departamento en venta, 3 dormitorios, 2 baños completos y baño de servicio, 2 cocheras lineales, piso 8, vista externa, antigüedad 6 años, cocina equipada..."
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/10 transition"
-                />
-              </div>
-
-              <div>
-                <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600 mb-1.5">
-                  <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                  <span>Dirección exacta (opcional · solo para investigar referencias)</span>
-                </label>
-                <input
-                  type="text"
-                  value={exactAddress}
-                  onChange={(e) => setExactAddress(e.target.value)}
-                  placeholder="Ej: Av. Pardo y Aliaga 640, San Isidro (se excluirá del anuncio)"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/10 transition"
                 />
               </div>
 
