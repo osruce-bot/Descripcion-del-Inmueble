@@ -3,10 +3,8 @@ import {
   Building2,
   Check,
   Copy,
-  Database,
   Download,
   FileText,
-  FolderGit2,
   HardHat,
   History,
   Loader2,
@@ -896,31 +894,6 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <div
-              className={`hidden md:flex items-center gap-1.5 rounded-full px-3 py-1 text-xs font-medium border ${
-                storageInfo.mode === 'github'
-                  ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                  : 'bg-slate-100 text-slate-600 border-slate-200'
-              }`}
-              title={
-                storageInfo.mode === 'github'
-                  ? `Sincronizado con ${storageInfo.repo} (${storageInfo.branch})`
-                  : 'Configura GITHUB_TOKEN en Vercel para sincronizar registros en tu repositorio'
-              }
-            >
-              {storageInfo.mode === 'github' ? (
-                <>
-                  <FolderGit2 className="h-3.5 w-3.5" />
-                  <span>Repo: {storageInfo.repo}</span>
-                </>
-              ) : (
-                <>
-                  <Database className="h-3.5 w-3.5" />
-                  <span>Modo Local</span>
-                </>
-              )}
-            </div>
-
             <button
               type="button"
               onClick={() => setIsCrmModalOpen(true)}
@@ -940,18 +913,6 @@ export default function App() {
               <span>Suite</span>
               <ExternalLink className="h-3.5 w-3.5" />
             </a>
-
-            <button
-              type="button"
-              onClick={() => setIsDrawerOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
-            >
-              <History className="h-4 w-4 text-slate-500" />
-              <span>Registros</span>
-              <span className="ml-0.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
-                {records.length}
-              </span>
-            </button>
 
             <button
               type="button"
