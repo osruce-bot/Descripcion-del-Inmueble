@@ -31,19 +31,143 @@ function classifyElement(tags: Record<string, string>): string | null {
   const leisure = tags.leisure || '';
   const railway = tags.railway || '';
 
-  if (amenity === 'hospital' || amenity === 'clinic') return 'Clínicas y hospitales';
-  if (amenity === 'university' || amenity === 'college') return 'Universidades e institutos';
-  if (amenity === 'school' || amenity === 'kindergarten') return 'Colegios';
+  if (amenity === 'hospital' || amenity === 'clinic') return 'Clínica / Hospital';
+  if (amenity === 'university' || amenity === 'college') return 'Universidad / Instituto';
+  if (amenity === 'school') return 'Colegio';
   if (shop === 'supermarket' || shop === 'mall' || shop === 'department_store')
-    return 'Supermercados y centros comerciales';
-  if (leisure === 'park') return 'Parques';
+    return 'Supermercado / C. Comercial';
+  if (leisure === 'park') return 'Parque';
   if (railway === 'station' || amenity === 'bus_station') return 'Transporte';
   return null;
 }
 
+const KNOWN_EMBLEMATIC_TERMS = [
+  'wong',
+  'vivanda',
+  'plaza vea',
+  'plazavea',
+  'metro',
+  'tottus',
+  'makro',
+  'larcomar',
+  'jockey plaza',
+  'real plaza',
+  'open plaza',
+  'la rambla',
+  'caminos del inca',
+  'chacarilla',
+  'delgado',
+  'anglo americana',
+  'ricardo palma',
+  'san felipe',
+  'internacional',
+  'javier prado',
+  'rebagliati',
+  'almenara',
+  'casimiro ulloa',
+  'dos de mayo',
+  'loayza',
+  'kennedy',
+  'el olivar',
+  'reducto',
+  'del amor',
+  'malecón',
+  'malecon',
+  'mariscal castilla',
+  'pucp',
+  'católica',
+  'catolica',
+  'universidad de lima',
+  'pacífico',
+  'pacifico',
+  'upc',
+  'usil',
+  'udep',
+  'piura',
+  'utec',
+  'esan',
+  'usmp',
+  'urp',
+  'ricardo palma',
+  'san marcos',
+  'uni',
+  'markham',
+  'roosevelt',
+  'san silvestre',
+  'newton',
+  'carmelitas',
+  'santa maría',
+  'santa maria',
+  'inmaculada',
+  'pestalozzi',
+  'humboldt',
+  'champagnat',
+  'san agustín',
+  'san agustin',
+  'la salle',
+  'recoleta',
+  'villa maría',
+  'villa maria',
+  'santa úrsula',
+  'santa ursula',
+  'metropolitano',
+  'estación',
+  'estacion',
+];
+
+function isMinorPreschool(name: string): boolean {
+  const lower = name.toLowerCase();
+  return /\b(inicial|cuna|nido|guardería|guarderia|pronoi|wawa|ceba|jardín de niños|jardin de ninos)\b/i.test(
+    lower
+  );
+}
+
+function scoreImportance(
+  name: string,
+  tags: Record<string, string>,
+  distanceMeters: number
+): number {
+  const lower = name
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '');
+
+  let score = 0;
+
+  // Known Peruvian brands, clinics, malls, universities, parks
+  for (const term of KNOWN_EMBLEMATIC_TERMS) {
+    const normTerm = term
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '');
+    if (lower.includes(normTerm)) {
+      score += 100;
+      break;
+    }
+  }
+
+  // OpenStreetMap prominence signals
+  if (tags.wikidata || tags.wikipedia) score += 60;
+  if (tags.brand) score += 50;
+  if (tags.website || tags['contact:website']) score += 15;
+  if (tags.shop === 'mall') score += 40;
+  if (tags.amenity === 'hospital' || tags.amenity === 'university') score += 35;
+
+  // Penalize very small / obscure entities
+  if (isMinorPreschool(name)) score -= 80;
+  if (/\b(i\.e\.i\.|iei|637|\d{3,4})\b/i.test(lower)) score -= 40;
+
+  // Proximity bonus (closer is better, up to +30)
+  score += Math.max(0, Math.round((1000 - distanceMeters) / 33));
+
+  return score;
+}
+
 function cleanAddressForGeocode(raw: string): string {
   return raw
-    .replace(/\b(dpto|depto|departamento|int|interior|of|oficina|piso|torre|edif|edificio|block|mz|mza|manzana|lt|lote)\.?\s*[a-z0-9\-]+/gi, '')
+    .replace(
+      /\b(dpto|depto|departamento|int|interior|of|oficina|piso|torre|edif|edificio|block|mz|mza|manzana|lt|lote)\.?\s*[a-z0-9\-]+/gi,
+      ''
+    )
     .replace(/\bav\.?\s+/gi, 'Avenida ')
     .replace(/\bjr\.?\s+/gi, 'Jirón ')
     .replace(/\bca\.?\s+/gi, 'Calle ')
@@ -139,15 +263,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const overpassQuery = `
       [out:json][timeout:15];
       (
-        node(around:1000,${lat},${lon})["amenity"~"^(school|kindergarten|university|college|clinic|hospital|bus_station)$"]["name"];
-        way(around:1000,${lat},${lon})["amenity"~"^(school|kindergarten|university|college|clinic|hospital|bus_station)$"]["name"];
+        node(around:1000,${lat},${lon})["amenity"~"^(school|university|college|clinic|hospital|bus_station)$"]["name"];
+        way(around:1000,${lat},${lon})["amenity"~"^(school|university|college|clinic|hospital|bus_station)$"]["name"];
         node(around:1000,${lat},${lon})["shop"~"^(supermarket|mall|department_store)$"]["name"];
         way(around:1000,${lat},${lon})["shop"~"^(supermarket|mall|department_store)$"]["name"];
         node(around:1000,${lat},${lon})["leisure"="park"]["name"];
         way(around:1000,${lat},${lon})["leisure"="park"]["name"];
         node(around:1000,${lat},${lon})["railway"="station"]["name"];
       );
-      out center 120;
+      out center 180;
     `;
 
     const overpassRes = await fetch('https://overpass-api.de/api/interpreter', {
@@ -172,8 +296,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }>;
     };
 
-    const seen = new Set<string>();
-    const places: NearbyPlace[] = [];
+    const byCategory = new Map<
+      string,
+      Array<{ name: string; category: string; distanceMeters: number; score: number }>
+    >();
+    const seenNames = new Set<string>();
 
     for (const el of overpassJson.elements || []) {
       const tags = el.tags || {};
@@ -181,27 +308,57 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!name) continue;
       const category = classifyElement(tags);
       if (!category) continue;
+      if (category === 'Colegio' && isMinorPreschool(name)) continue;
 
       const elLat = el.lat ?? el.center?.lat;
       const elLon = el.lon ?? el.center?.lon;
       if (elLat === undefined || elLon === undefined) continue;
 
-      const key = `${category}:${name.toLowerCase()}`;
-      if (seen.has(key)) continue;
-      seen.add(key);
+      const normKey = `${category}:${name
+        .toLowerCase()
+        .replace(/institucion educativa|colegio|parque|clinica|hospital/gi, '')
+        .trim()}`;
+      if (seenNames.has(normKey)) continue;
+      seenNames.add(normKey);
 
       const distanceMeters = haversineMeters(lat, lon, elLat, elLon);
-      if (distanceMeters <= 1000) {
-        places.push({ name, category, distanceMeters });
-      }
+      if (distanceMeters > 1000) continue;
+
+      const score = scoreImportance(name, tags, distanceMeters);
+      const list = byCategory.get(category) || [];
+      list.push({ name, category, distanceMeters, score });
+      byCategory.set(category, list);
     }
 
-    places.sort((a, b) => a.distanceMeters - b.distanceMeters);
+    // Pick only the top 1 most emblematic/important & nearest per category (up to 2 for Supermercados/Parques if very prominent)
+    const curated: NearbyPlace[] = [];
+    const categoryOrder = [
+      'Parque',
+      'Supermercado / C. Comercial',
+      'Clínica / Hospital',
+      'Colegio',
+      'Universidad / Instituto',
+      'Transporte',
+    ];
+
+    for (const cat of categoryOrder) {
+      const items = byCategory.get(cat) || [];
+      if (items.length === 0) continue;
+      items.sort((a, b) => b.score - a.score || a.distanceMeters - b.distanceMeters);
+      const top = items[0];
+      curated.push({
+        name: top.name,
+        category: top.category,
+        distanceMeters: top.distanceMeters,
+      });
+    }
+
+    curated.sort((a, b) => a.distanceMeters - b.distanceMeters);
 
     return res.status(200).json({
       coordinates: { lat, lon },
       displayName,
-      places: places.slice(0, 35),
+      places: curated,
       source: 'OpenStreetMap (Nominatim + Overpass API)',
     });
   } catch (err) {
