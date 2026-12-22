@@ -72,6 +72,7 @@ export default function App() {
   const [cuartoBanoServicio, setCuartoBanoServicio] = useState('');
   const [mascotas, setMascotas] = useState('');
   const [nearbyPlaces, setNearbyPlaces] = useState<NearbyPlace[]>([]);
+  const [selectedNearbyKeys, setSelectedNearbyKeys] = useState<string[]>([]);
   const [nearbyDisplayName, setNearbyDisplayName] = useState<string | null>(null);
   const [isLoadingNearby, setIsLoadingNearby] = useState(false);
   const [nearbyError, setNearbyError] = useState<string | null>(null);
@@ -409,9 +410,11 @@ export default function App() {
       if (!res.ok) {
         throw new Error(data.error || 'No se pudo consultar el entorno en 1 km.');
       }
+      const loadedPlaces = data.places || [];
       setNearbyDisplayName(data.displayName || null);
-      setNearbyPlaces(data.places || []);
-      if (!data.places || data.places.length === 0) {
+      setNearbyPlaces(loadedPlaces);
+      setSelectedNearbyKeys(loadedPlaces.map((p) => `${p.category}:${p.name}`));
+      if (loadedPlaces.length === 0) {
         setNearbyError('No se encontraron puntos de interés registrados en 1 km.');
       }
     } catch (err) {
@@ -424,16 +427,17 @@ export default function App() {
   }
 
   function buildEnrichedRawInput(): string {
+    const selectedPlaces = nearbyPlaces.filter((p) =>
+      selectedNearbyKeys.includes(`${p.category}:${p.name}`)
+    );
     const nearbyLines =
-      nearbyPlaces.length > 0
+      selectedPlaces.length > 0
         ? [
             'ENTORNO VERIFICADO POR GEOLOCALIZACIÓN EN RADIO DE 1 KM (DISTANCIAS EN LÍNEA RECTA · FUENTE: OPENSTREETMAP):',
-            ...nearbyPlaces
-              .slice(0, 15)
-              .map(
-                (p) =>
-                  `- ${p.category}: ${p.name} (${p.distanceMeters} m en línea recta)`
-              ),
+            ...selectedPlaces.map(
+              (p) =>
+                `- ${p.category}: ${p.name} (${p.distanceMeters} m en línea recta)`
+            ),
           ].join('\n')
         : null;
 
@@ -757,6 +761,7 @@ export default function App() {
     setPiso('');
     setMascotas('');
     setNearbyPlaces([]);
+    setSelectedNearbyKeys([]);
     setNearbyDisplayName(null);
     setNearbyError(null);
     setLinkedCrmProperty(null);
@@ -1554,27 +1559,66 @@ export default function App() {
                 )}
 
                 {nearbyPlaces.length > 0 && (
-                  <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3 space-y-1.5">
+                  <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3 space-y-2">
                     {nearbyDisplayName && (
                       <p className="text-[10px] text-slate-600 line-clamp-2">
                         <strong className="text-slate-700">Ubicación verificada:</strong>{' '}
                         {nearbyDisplayName}
                       </p>
                     )}
-                    <p className="text-[11px] font-bold text-blue-900">
-                      Entorno verificado en radio de 1 km ({nearbyPlaces.length} lugares · línea recta):
-                    </p>
-                    <div className="max-h-36 overflow-y-auto space-y-1 text-[11px] text-slate-700">
-                      {nearbyPlaces.map((p, idx) => (
-                        <div key={idx} className="flex items-center justify-between gap-2">
-                          <span className="truncate">
-                            <strong className="text-slate-800">{p.category}:</strong> {p.name}
-                          </span>
-                          <span className="shrink-0 font-medium text-blue-700">
-                            {p.distanceMeters} m
-                          </span>
-                        </div>
-                      ))}
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-[11px] font-bold text-blue-900">
+                        Marca los lugares a incluir en el anuncio ({selectedNearbyKeys.length}/{nearbyPlaces.length}):
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setSelectedNearbyKeys(
+                            selectedNearbyKeys.length === nearbyPlaces.length
+                              ? []
+                              : nearbyPlaces.map((p) => `${p.category}:${p.name}`)
+                          )
+                        }
+                        className="text-[10px] font-semibold text-blue-700 hover:underline"
+                      >
+                        {selectedNearbyKeys.length === nearbyPlaces.length
+                          ? 'Desmarcar todos'
+                          : 'Marcar todos'}
+                      </button>
+                    </div>
+                    <div className="max-h-44 overflow-y-auto space-y-1.5 text-[11px] text-slate-700">
+                      {nearbyPlaces.map((p) => {
+                        const key = `${p.category}:${p.name}`;
+                        const isChecked = selectedNearbyKeys.includes(key);
+                        return (
+                          <label
+                            key={key}
+                            className="flex items-center justify-between gap-2 cursor-pointer rounded-lg px-1.5 py-1 hover:bg-blue-100/50"
+                          >
+                            <span className="flex items-center gap-2 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={isChecked}
+                                onChange={(e) => {
+                                  setSelectedNearbyKeys((prev) =>
+                                    e.target.checked
+                                      ? [...prev, key]
+                                      : prev.filter((k) => k !== key)
+                                  );
+                                }}
+                                className="h-3.5 w-3.5 rounded border-slate-300 text-[#0B1F3A] focus:ring-[#0B1F3A]"
+                              />
+                              <span className="truncate">
+                                <strong className="text-slate-800">{p.category}:</strong>{' '}
+                                {p.name}
+                              </span>
+                            </span>
+                            <span className="shrink-0 font-medium text-blue-700">
+                              {p.distanceMeters} m
+                            </span>
+                          </label>
+                        );
+                      })}
                     </div>
                   </div>
                 )}

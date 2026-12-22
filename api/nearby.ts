@@ -88,7 +88,6 @@ const KNOWN_EMBLEMATIC_TERMS = [
   'esan',
   'usmp',
   'urp',
-  'ricardo palma',
   'san marcos',
   'uni',
   'markham',
@@ -134,7 +133,6 @@ function scoreImportance(
 
   let score = 0;
 
-  // Known Peruvian brands, clinics, malls, universities, parks
   for (const term of KNOWN_EMBLEMATIC_TERMS) {
     const normTerm = term
       .normalize('NFD')
@@ -145,21 +143,25 @@ function scoreImportance(
     }
   }
 
-  // OpenStreetMap prominence signals
   if (tags.wikidata || tags.wikipedia) score += 60;
   if (tags.brand) score += 50;
   if (tags.website || tags['contact:website']) score += 15;
   if (tags.shop === 'mall') score += 40;
   if (tags.amenity === 'hospital' || tags.amenity === 'university') score += 35;
 
-  // Penalize very small / obscure entities
   if (isMinorPreschool(name)) score -= 80;
   if (/\b(i\.e\.i\.|iei|637|\d{3,4})\b/i.test(lower)) score -= 40;
 
-  // Proximity bonus (closer is better, up to +30)
   score += Math.max(0, Math.round((1000 - distanceMeters) / 33));
-
   return score;
+}
+
+function normalizeStr(s: string): string {
+  return s
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
 }
 
 function cleanAddressForGeocode(raw: string): string {
@@ -177,12 +179,47 @@ function cleanAddressForGeocode(raw: string): string {
     .trim();
 }
 
-async function queryNominatim(q: string): Promise<{
-  lat: number;
-  lon: number;
-  displayName: string;
-} | null> {
-  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pe&q=${encodeURIComponent(
+interface NominatimItem {
+  lat: string;
+  lon: string;
+  display_name: string;
+  address?: Record<string, string>;
+}
+
+function matchesExactDistrict(item: NominatimItem, targetDistrict: string): boolean {
+  if (!targetDistrict) return true;
+  const target = normalizeStr(targetDistrict);
+
+  const addr = item.address || {};
+  const addrFields = [
+    addr.city_district,
+    addr.suburb,
+    addr.town,
+    addr.village,
+    addr.municipality,
+    addr.district,
+    addr.county,
+    addr.city,
+  ]
+    .filter(Boolean)
+    .map(normalizeStr);
+
+  if (addrFields.some((f) => f === target)) {
+    return true;
+  }
+
+  // Fallback: exact comma-separated token in display_name
+  const parts = normalizeStr(item.display_name)
+    .split(',')
+    .map((p) => p.trim());
+  return parts.includes(target);
+}
+
+async function queryNominatim(
+  q: string,
+  targetDistrict: string
+): Promise<{ lat: number; lon: number; displayName: string } | null> {
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=5&addressdetails=1&countrycodes=pe&q=${encodeURIComponent(
     q
   )}`;
   const res = await fetch(url, {
@@ -192,16 +229,16 @@ async function queryNominatim(q: string): Promise<{
     },
   });
   if (!res.ok) return null;
-  const data = (await res.json()) as Array<{
-    lat: string;
-    lon: string;
-    display_name: string;
-  }>;
+  const data = (await res.json()) as NominatimItem[];
   if (!data || data.length === 0) return null;
+
+  const exact = data.find((item) => matchesExactDistrict(item, targetDistrict));
+  if (!exact) return null;
+
   return {
-    lat: Number(data[0].lat),
-    lon: Number(data[0].lon),
-    displayName: data[0].display_name,
+    lat: Number(exact.lat),
+    lon: Number(exact.lon),
+    displayName: exact.display_name,
   };
 }
 
@@ -226,15 +263,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const cleanedAddress = cleanAddressForGeocode(rawAddress);
+    const noTypePrefix = cleanedAddress
+      .replace(/^(Avenida|Jirón|Calle|Pasaje|Alameda|Malecón)\s+/i, '')
+      .trim();
     const streetOnly = cleanedAddress.replace(/\s+\d+[a-z]?$/i, '').trim();
+    const streetOnlyNoPrefix = noTypePrefix.replace(/\s+\d+[a-z]?$/i, '').trim();
 
     const candidates: string[] = [];
     if (cleanedAddress && rawDistrict) {
       candidates.push(`${cleanedAddress}, ${rawDistrict}, Lima, Peru`);
       candidates.push(`${cleanedAddress}, ${rawDistrict}, Peru`);
     }
+    if (noTypePrefix && noTypePrefix !== cleanedAddress && rawDistrict) {
+      candidates.push(`${noTypePrefix}, ${rawDistrict}, Lima, Peru`);
+    }
     if (streetOnly && streetOnly !== cleanedAddress && rawDistrict) {
       candidates.push(`${streetOnly}, ${rawDistrict}, Lima, Peru`);
+    }
+    if (streetOnlyNoPrefix && streetOnlyNoPrefix !== streetOnly && rawDistrict) {
+      candidates.push(`${streetOnlyNoPrefix}, ${rawDistrict}, Lima, Peru`);
     }
     if (cleanedAddress && !rawDistrict) {
       candidates.push(`${cleanedAddress}, Lima, Peru`);
@@ -246,20 +293,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     let geo: { lat: number; lon: number; displayName: string } | null = null;
     for (const q of candidates) {
-      geo = await queryNominatim(q);
+      geo = await queryNominatim(q, rawDistrict);
       if (geo) break;
     }
 
     if (!geo) {
       return res.status(404).json({
-        error:
-          'No se pudo verificar la dirección y el distrito en el mapa. Revisa que el distrito y la calle estén escritos correctamente.',
+        error: `No se pudo verificar "${rawAddress || rawDistrict}" dentro del distrito de ${rawDistrict || 'Lima'}. Revisa el nombre de la calle y el distrito.`,
       });
     }
 
     const { lat, lon, displayName } = geo;
 
-    // 2. Query Overpass API within 1000m radius
     const overpassQuery = `
       [out:json][timeout:15];
       (
@@ -330,7 +375,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       byCategory.set(category, list);
     }
 
-    // Pick only the top 1 most emblematic/important & nearest per category (up to 2 for Supermercados/Parques if very prominent)
     const curated: NearbyPlace[] = [];
     const categoryOrder = [
       'Parque',
