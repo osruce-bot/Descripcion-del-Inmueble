@@ -24,7 +24,7 @@ const RECORDS_DIR = 'registros';
 function getGitHubConfig() {
   const token = process.env.GITHUB_TOKEN;
   const owner = process.env.GITHUB_OWNER || 'osruce-bot';
-  const repo = process.env.GITHUB_REPO || 'descripcion-del-inmueble';
+  const repo = process.env.GITHUB_REPO || 'Descripcion-del-Inmueble';
   const branch = process.env.GITHUB_BRANCH || 'main';
   return {
     configured: Boolean(token),
