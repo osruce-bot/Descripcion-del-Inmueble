@@ -651,6 +651,8 @@ export default function App() {
       adId: adId.trim() || undefined,
       ownerName: ownerName.trim() || undefined,
       whatsappMessage: waData?.whatsappMessage || undefined,
+      suiteLinked: Boolean(linkedCrmProperty || existingRecord?.suiteLinked),
+      suitePropertyId: linkedCrmProperty?.id || existingRecord?.suitePropertyId,
       esConstructora,
       omitirCertificadoVencido,
       repoPath: existingRecord?.repoPath || activeRepoPath,
@@ -1097,6 +1099,7 @@ export default function App() {
                   <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-600">
                     <tr>
                       <th className="px-3 py-3 text-left whitespace-nowrap">ID</th>
+                      <th className="px-3 py-3 text-center whitespace-nowrap">Suite</th>
                       <th className="px-3 py-3 text-left whitespace-nowrap">Operación</th>
                       <th className="px-3 py-3 text-left whitespace-nowrap">Tipo</th>
                       <th className="px-3 py-3 text-left whitespace-nowrap">Distrito</th>
@@ -1121,28 +1124,9 @@ export default function App() {
                       ].filter(Boolean);
                       const metrajeDisplay =
                         metrajeParts.length > 0 ? metrajeParts.join(' · ') : '—';
+                      const isSuiteLinked = Boolean(rec.suiteLinked || rec.suitePropertyId);
 
-                      if (!authChecked) {
-    return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center text-sm font-semibold text-slate-700">
-        Verificando acceso...
-      </div>
-    );
-  }
-
-  if (!username) {
-    return (
-      <LoginScreen
-        onSuccess={(u) => {
-          setUsername(u);
-          void loadRecords();
-          void preloadCrmProperties();
-        }}
-      />
-    );
-  }
-
-  return (
+                      return (
                         <tr
                           key={rec.id}
                           className={`transition hover:bg-slate-50/80 ${
@@ -1151,6 +1135,18 @@ export default function App() {
                         >
                           <td className="px-3 py-3 whitespace-nowrap font-mono font-semibold text-[#0B1F3A]">
                             {rec.adId || '—'}
+                          </td>
+                          <td className="px-3 py-3 text-center whitespace-nowrap">
+                            {isSuiteLinked ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                                <Check className="h-3 w-3" />
+                                <span>Vinculado</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-medium text-slate-500">
+                                Sin vincular
+                              </span>
+                            )}
                           </td>
                           <td className="px-3 py-3 whitespace-nowrap">
                             {rec.metadata?.operacion ? (

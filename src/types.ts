@@ -80,6 +80,8 @@ export interface PropertyRecord {
   adId?: string;
   ownerName?: string;
   whatsappMessage?: string;
+  suiteLinked?: boolean;
+  suitePropertyId?: string;
   esConstructora: boolean;
   omitirCertificadoVencido: boolean;
   repoPath?: string;
