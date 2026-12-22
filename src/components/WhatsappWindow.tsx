@@ -39,6 +39,7 @@ export interface WhatsappWindowHandle {
 
 interface WhatsappWindowProps {
   rawInput: string;
+  enrichedRawInput?: string;
   onRawInputChange: (val: string) => void;
   attachments: AttachmentFile[];
   onAttachmentsChange: (updater: (prev: AttachmentFile[]) => AttachmentFile[]) => void;
@@ -54,7 +55,14 @@ interface WhatsappApiResponse {
 
 const WhatsappWindow = forwardRef<WhatsappWindowHandle, WhatsappWindowProps>(
   function WhatsappWindow(
-    { rawInput, onRawInputChange, attachments, onAttachmentsChange, onStatusChange },
+    {
+      rawInput,
+      enrichedRawInput,
+      onRawInputChange,
+      attachments,
+      onAttachmentsChange,
+      onStatusChange,
+    },
     ref
   ) {
     const [priceInfo, setPriceInfo] = useState('');
@@ -128,7 +136,7 @@ const WhatsappWindow = forwardRef<WhatsappWindowHandle, WhatsappWindowProps>(
       setError(null);
       onStatusChange?.('loading');
 
-      const effectiveRawInput = override?.rawInput ?? rawInput;
+      const effectiveRawInput = override?.rawInput ?? enrichedRawInput ?? rawInput;
       const effectiveAttachments = override?.attachments ?? attachments;
 
       try {

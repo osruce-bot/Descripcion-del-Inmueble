@@ -852,6 +852,7 @@ export default function App() {
           <WhatsappWindow
             ref={whatsappRef}
             rawInput={rawInput}
+            enrichedRawInput={buildEnrichedRawInput()}
             onRawInputChange={setRawInput}
             attachments={attachments}
             onAttachmentsChange={setAttachments}
