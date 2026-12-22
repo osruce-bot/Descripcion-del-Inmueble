@@ -21,10 +21,13 @@ import {
   AlertCircle,
   ExternalLink,
   MessageCircle,
+  RefreshCw,
 } from 'lucide-react';
 import WhatsappWindow, { type WhatsappWindowHandle } from './components/WhatsappWindow';
+import CrmSyncModal from './components/CrmSyncModal';
 import type {
   AttachmentFile,
+  CrmProperty,
   GeneratedAdResponse,
   PropertyRecord,
   StorageInfo,
@@ -62,6 +65,10 @@ export default function App() {
   const [whatsappStatus, setWhatsappStatus] = useState<
     'idle' | 'loading' | 'needs_confirmation' | 'ready'
   >('idle');
+  const [isCrmModalOpen, setIsCrmModalOpen] = useState(false);
+  const [linkedCrmProperty, setLinkedCrmProperty] = useState<CrmProperty | null>(null);
+  const [isSyncingCrm, setIsSyncingCrm] = useState(false);
+  const [crmSyncMessage, setCrmSyncMessage] = useState<string | null>(null);
 
   // Records & storage state
   const [records, setRecords] = useState<PropertyRecord[]>([]);
@@ -76,7 +83,168 @@ export default function App() {
 
   useEffect(() => {
     void loadRecords();
+    const params = new URLSearchParams(window.location.search);
+    const propId = params.get('propertyId');
+    if (propId) {
+      void loadCrmPropertyById(propId);
+    }
   }, []);
+
+  async function loadCrmPropertyById(propId: string) {
+    try {
+      const res = await fetch('/api/crm');
+      if (!res.ok) return;
+      const data = (await res.json()) as { properties?: CrmProperty[] };
+      const match = (data.properties || []).find(
+        (p) => p.id === propId || p.systemId === propId
+      );
+      if (match) {
+        handleSelectCrmProperty(match);
+      }
+    } catch {
+      // ignore
+    }
+  }
+
+  function handleSelectCrmProperty(prop: CrmProperty) {
+    setLinkedCrmProperty(prop);
+    setCrmSyncMessage(null);
+    setError(null);
+
+    const fichaLines = [
+      prop.systemId ? `ID Sigi / Sistema: ${prop.systemId}` : null,
+      `Operación: ${prop.operationType}`,
+      `Tipo de inmueble: ${prop.propertyType}`,
+      prop.title ? `Título / Referencia: ${prop.title}` : null,
+      prop.district ? `Distrito: ${prop.district}${prop.province ? `, ${prop.province}` : ''}` : null,
+      prop.sqft ? `Área total: ${prop.sqft} m²` : null,
+      prop.beds ? `Habitaciones / Dormitorios: ${prop.beds}` : null,
+      prop.baths ? `Baños: ${prop.baths}` : null,
+      prop.parkingSpots ? `Estacionamientos / Cocheras: ${prop.parkingSpots}` : null,
+      prop.deposits ? `Depósitos: ${prop.deposits}` : null,
+      prop.notes ? `Notas / Detalles adicionales:\n${prop.notes}` : null,
+    ].filter(Boolean);
+
+    setRawInput(fichaLines.join('\n'));
+    setExactAddress(
+      [prop.address, prop.district].filter(Boolean).join(', ')
+    );
+
+    const formattedPrice = prop.price
+      ? `${prop.currency === 'PEN' ? 'S/' : 'USD'} ${prop.price.toLocaleString()}`
+      : '';
+
+    whatsappRef.current?.applyCrmData({
+      priceInfo: formattedPrice,
+      listingUrl: prop.listingUrl || '',
+      videoUrl: prop.videoUrl || '',
+      existingMessage: prop.whatsappMessage,
+    });
+
+    if (prop.adTitle && prop.adSections && prop.adSections.length > 0) {
+      setResult({
+        status: 'ready',
+        title: prop.adTitle,
+        sections: prop.adSections,
+        plainText: prop.adPlainText || '',
+        sources: [],
+      });
+    } else {
+      setResult(null);
+    }
+  }
+
+  async function handleSyncToCrm() {
+    setIsSyncingCrm(true);
+    setCrmSyncMessage(null);
+    setError(null);
+
+    const waData = whatsappRef.current?.getExportData();
+
+    try {
+      const payload = linkedCrmProperty
+        ? {
+            propertyId: linkedCrmProperty.id,
+            adTitle: result?.title,
+            adPlainText: result?.plainText,
+            adSections: result?.sections,
+            whatsappMessage: waData?.whatsappMessage ?? undefined,
+            listingUrl: waData?.listingUrl || undefined,
+            videoUrl: waData?.videoUrl || undefined,
+          }
+        : {
+            createIfMissing: true,
+            newProperty: {
+              title: result?.title || 'Inmueble sin título',
+              operationType: result?.metadata?.operacion?.toLowerCase() || 'venta',
+              propertyType: result?.metadata?.tipoInmueble || 'Departamento',
+              district: result?.metadata?.distrito || '',
+              address: exactAddress.trim(),
+              sqft: parseFloat(result?.metadata?.areaTotal || '0') || 0,
+              beds: parseInt(result?.metadata?.habitaciones || '0', 10) || 0,
+              baths: parseInt(result?.metadata?.banos || '0', 10) || 0,
+            },
+            adTitle: result?.title,
+            adPlainText: result?.plainText,
+            adSections: result?.sections,
+            whatsappMessage: waData?.whatsappMessage ?? undefined,
+            listingUrl: waData?.listingUrl || undefined,
+            videoUrl: waData?.videoUrl || undefined,
+          };
+
+      const res = await fetch('/api/crm', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+
+      const data = (await res.json()) as {
+        ok?: boolean;
+        propertyId?: string;
+        systemId?: string;
+        error?: string;
+      };
+
+      if (!res.ok) {
+        throw new Error(data.error || 'Error al sincronizar con Suite / CRM.');
+      }
+
+      if (!linkedCrmProperty && data.propertyId) {
+        setLinkedCrmProperty({
+          id: data.propertyId,
+          systemId: data.systemId || '',
+          title: result?.title || 'Nuevo inmueble',
+          ownerName: '',
+          operationType: result?.metadata?.operacion || 'venta',
+          propertyType: result?.metadata?.tipoInmueble || 'Departamento',
+          currency: 'USD',
+          price: 0,
+          address: exactAddress.trim(),
+          district: result?.metadata?.distrito || '',
+          province: '',
+          beds: 0,
+          baths: 0,
+          sqft: 0,
+          parkingSpots: 0,
+          deposits: 0,
+          status: 'alta',
+          notes: '',
+        });
+      }
+
+      setCrmSyncMessage(
+        linkedCrmProperty
+          ? 'Sincronizado con Suite / CRM Cartera'
+          : `Creado en Suite / CRM (${data.systemId || data.propertyId})`
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'No se pudo sincronizar con Suite / CRM.'
+      );
+    } finally {
+      setIsSyncingCrm(false);
+    }
+  }
 
   async function loadRecords() {
     setIsLoadingRecords(true);
@@ -377,6 +545,26 @@ export default function App() {
 
             <button
               type="button"
+              onClick={() => setIsCrmModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs sm:text-sm font-semibold text-blue-800 hover:bg-blue-100 transition"
+            >
+              <Building2 className="h-4 w-4 text-blue-700" />
+              <span>{linkedCrmProperty ? `CRM: ${linkedCrmProperty.systemId || 'Vinculado'}` : 'Suite / CRM'}</span>
+            </button>
+
+            <a
+              href="https://suite-inmobiliaria-remax.vercel.app"
+              target="_blank"
+              rel="noreferrer"
+              className="hidden sm:inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 transition"
+              title="Abrir Portal Suite Inmobiliaria"
+            >
+              <span>Suite</span>
+              <ExternalLink className="h-3.5 w-3.5" />
+            </a>
+
+            <button
+              type="button"
               onClick={() => setIsDrawerOpen(true)}
               className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs sm:text-sm font-medium text-slate-700 hover:bg-slate-50 transition"
             >
@@ -457,6 +645,50 @@ export default function App() {
 
       {/* Main Content */}
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
+        {linkedCrmProperty && (
+          <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50/80 px-4 py-2.5 text-xs text-blue-900">
+            <div className="flex items-center gap-2 min-w-0">
+              <Building2 className="h-4 w-4 text-blue-700 shrink-0" />
+              <span className="truncate">
+                Vinculado con Suite / CRM:{' '}
+                <strong>
+                  {linkedCrmProperty.systemId
+                    ? `${linkedCrmProperty.systemId} · `
+                    : ''}
+                  {linkedCrmProperty.title}
+                </strong>{' '}
+                {linkedCrmProperty.district ? `(${linkedCrmProperty.district})` : ''}
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              {crmSyncMessage && (
+                <span className="font-semibold text-emerald-700">
+                  {crmSyncMessage}
+                </span>
+              )}
+              <button
+                type="button"
+                disabled={isSyncingCrm}
+                onClick={() => void handleSyncToCrm()}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1F3A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#132f57] disabled:opacity-60 transition"
+              >
+                {isSyncingCrm ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-3.5 w-3.5" />
+                )}
+                <span>Sincronizar con Suite</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setLinkedCrmProperty(null)}
+                className="rounded-lg px-2 py-1.5 text-blue-700 hover:bg-blue-100 font-medium"
+              >
+                Desvincular
+              </button>
+            </div>
+          </div>
+        )}
         <div className={activeWindow === 'whatsapp' ? 'block' : 'hidden'}>
           <WhatsappWindow
             ref={whatsappRef}
@@ -751,19 +983,37 @@ export default function App() {
                       </button>
                     </div>
 
-                    <button
-                      type="button"
-                      disabled={isSaving}
-                      onClick={() => void handleSaveRecord()}
-                      className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1F3A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#132f57] disabled:opacity-60 transition"
-                    >
-                      {isSaving ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Save className="h-3.5 w-3.5" />
-                      )}
-                      <span>Guardar en Repositorio</span>
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        type="button"
+                        disabled={isSyncingCrm}
+                        onClick={() => void handleSyncToCrm()}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100 disabled:opacity-60 transition"
+                      >
+                        {isSyncingCrm ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <RefreshCw className="h-3.5 w-3.5" />
+                        )}
+                        <span>
+                          {linkedCrmProperty ? 'Actualizar en Suite' : 'Enviar a Suite / CRM'}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        disabled={isSaving}
+                        onClick={() => void handleSaveRecord()}
+                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1F3A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#132f57] disabled:opacity-60 transition"
+                      >
+                        {isSaving ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Save className="h-3.5 w-3.5" />
+                        )}
+                        <span>Guardar en Repositorio</span>
+                      </button>
+                    </div>
                   </div>
 
                   {saveMessage && (
@@ -844,6 +1094,12 @@ export default function App() {
         </div>
         </div>
       </main>
+
+      <CrmSyncModal
+        isOpen={isCrmModalOpen}
+        onClose={() => setIsCrmModalOpen(false)}
+        onSelectProperty={handleSelectCrmProperty}
+      />
 
       {/* Saved Records Drawer */}
       {isDrawerOpen && (

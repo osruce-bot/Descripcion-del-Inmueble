@@ -65,3 +65,31 @@ export interface StorageInfo {
   branch?: string;
   configured: boolean;
 }
+
+export interface CrmProperty {
+  id: string;
+  systemId: string;
+  title: string;
+  ownerName: string;
+  operationType: string;
+  propertyType: string;
+  currency: 'USD' | 'PEN';
+  price: number;
+  address: string;
+  district: string;
+  province: string;
+  beds: number;
+  baths: number;
+  sqft: number;
+  parkingSpots: number;
+  deposits: number;
+  status: string;
+  notes: string;
+  adTitle?: string;
+  adPlainText?: string;
+  adSections?: AdSection[];
+  whatsappMessage?: string;
+  listingUrl?: string;
+  videoUrl?: string;
+  adUpdatedAt?: string;
+}

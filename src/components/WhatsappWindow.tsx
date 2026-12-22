@@ -24,6 +24,17 @@ export interface WhatsappWindowHandle {
     attachments?: AttachmentFile[];
   }) => Promise<void>;
   resetOutput: () => void;
+  applyCrmData: (data: {
+    priceInfo?: string;
+    listingUrl?: string;
+    videoUrl?: string;
+    existingMessage?: string;
+  }) => void;
+  getExportData: () => {
+    whatsappMessage: string | null;
+    listingUrl: string;
+    videoUrl: string;
+  };
 }
 
 interface WhatsappWindowProps {
@@ -74,6 +85,21 @@ const WhatsappWindow = forwardRef<WhatsappWindowHandle, WhatsappWindowProps>(
         setError(null);
         onStatusChange?.('idle');
       },
+      applyCrmData: (data) => {
+        if (data.priceInfo !== undefined) setPriceInfo(data.priceInfo);
+        if (data.listingUrl !== undefined) setListingUrl(data.listingUrl);
+        if (data.videoUrl !== undefined) setVideoUrl(data.videoUrl);
+        if (data.existingMessage) {
+          setFinalMessage(data.existingMessage);
+          setQuestionToOscar(null);
+          onStatusChange?.('ready');
+        }
+      },
+      getExportData: () => ({
+        whatsappMessage: finalMessage,
+        listingUrl: listingUrl.trim(),
+        videoUrl: videoUrl.trim(),
+      }),
     }));
 
     async function handleFileSelect(files: FileList | null) {
