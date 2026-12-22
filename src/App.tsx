@@ -72,6 +72,7 @@ export default function App() {
   const [cuartoBanoServicio, setCuartoBanoServicio] = useState('');
   const [mascotas, setMascotas] = useState('');
   const [nearbyPlaces, setNearbyPlaces] = useState<NearbyPlace[]>([]);
+  const [nearbyDisplayName, setNearbyDisplayName] = useState<string | null>(null);
   const [isLoadingNearby, setIsLoadingNearby] = useState(false);
   const [nearbyError, setNearbyError] = useState<string | null>(null);
   const [esConstructora, setEsConstructora] = useState(false);
@@ -399,11 +400,12 @@ export default function App() {
 
   async function handleLookupNearby() {
     if (!exactAddress.trim() && !district.trim()) {
-      setNearbyError('Ingresa primero la dirección o el distrito del inmueble.');
+      setNearbyError('Ingresa la dirección y el distrito del inmueble.');
       return;
     }
     setIsLoadingNearby(true);
     setNearbyError(null);
+    setNearbyDisplayName(null);
     try {
       const res = await fetch('/api/nearby', {
         method: 'POST',
@@ -414,12 +416,14 @@ export default function App() {
         }),
       });
       const data = (await res.json()) as {
+        displayName?: string;
         places?: NearbyPlace[];
         error?: string;
       };
       if (!res.ok) {
         throw new Error(data.error || 'No se pudo consultar el entorno en 1 km.');
       }
+      setNearbyDisplayName(data.displayName || null);
       setNearbyPlaces(data.places || []);
       if (!data.places || data.places.length === 0) {
         setNearbyError('No se encontraron puntos de interés registrados en 1 km.');
@@ -767,6 +771,7 @@ export default function App() {
     setPiso('');
     setMascotas('');
     setNearbyPlaces([]);
+    setNearbyDisplayName(null);
     setNearbyError(null);
     setLinkedCrmProperty(null);
     setAutoMatchedNotice(null);
@@ -1564,6 +1569,12 @@ export default function App() {
 
                 {nearbyPlaces.length > 0 && (
                   <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3 space-y-1.5">
+                    {nearbyDisplayName && (
+                      <p className="text-[10px] text-slate-600 line-clamp-2">
+                        <strong className="text-slate-700">Ubicación verificada:</strong>{' '}
+                        {nearbyDisplayName}
+                      </p>
+                    )}
                     <p className="text-[11px] font-bold text-blue-900">
                       Entorno verificado en radio de 1 km ({nearbyPlaces.length} lugares · línea recta):
                     </p>

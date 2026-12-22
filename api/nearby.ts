@@ -41,6 +41,46 @@ function classifyElement(tags: Record<string, string>): string | null {
   return null;
 }
 
+function cleanAddressForGeocode(raw: string): string {
+  return raw
+    .replace(/\b(dpto|depto|departamento|int|interior|of|oficina|piso|torre|edif|edificio|block|mz|mza|manzana|lt|lote)\.?\s*[a-z0-9\-]+/gi, '')
+    .replace(/\bav\.?\s+/gi, 'Avenida ')
+    .replace(/\bjr\.?\s+/gi, 'Jirón ')
+    .replace(/\bca\.?\s+/gi, 'Calle ')
+    .replace(/\bpsj\.?\s+/gi, 'Pasaje ')
+    .replace(/\s+,/g, ',')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+async function queryNominatim(q: string): Promise<{
+  lat: number;
+  lon: number;
+  displayName: string;
+} | null> {
+  const url = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pe&q=${encodeURIComponent(
+    q
+  )}`;
+  const res = await fetch(url, {
+    headers: {
+      'User-Agent': 'RemaxDescripcionInmueble/1.0 (osruce@gmail.com)',
+      'Accept-Language': 'es',
+    },
+  });
+  if (!res.ok) return null;
+  const data = (await res.json()) as Array<{
+    lat: string;
+    lon: string;
+    display_name: string;
+  }>;
+  if (!data || data.length === 0) return null;
+  return {
+    lat: Number(data[0].lat),
+    lon: Number(data[0].lon),
+    displayName: data[0].display_name,
+  };
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Método no permitido' });
@@ -52,46 +92,48 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       district?: string;
     };
 
-    const queryText = [address?.trim(), district?.trim(), 'Lima, Peru']
-      .filter(Boolean)
-      .join(', ');
+    const rawAddress = (address || '').trim();
+    const rawDistrict = (district || '').trim();
 
-    if (!address?.trim() && !district?.trim()) {
+    if (!rawAddress && !rawDistrict) {
       return res.status(400).json({
-        error: 'Ingresa la dirección o el distrito del inmueble para geolocalizar.',
+        error: 'Ingresa la dirección y el distrito del inmueble para verificar la ubicación.',
       });
     }
 
-    // 1. Geocode address via OpenStreetMap Nominatim
-    const nominatimUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=pe&q=${encodeURIComponent(
-      queryText
-    )}`;
-    const geoRes = await fetch(nominatimUrl, {
-      headers: {
-        'User-Agent': 'RemaxDescripcionInmueble/1.0 (osruce@gmail.com)',
-        'Accept-Language': 'es',
-      },
-    });
+    const cleanedAddress = cleanAddressForGeocode(rawAddress);
+    const streetOnly = cleanedAddress.replace(/\s+\d+[a-z]?$/i, '').trim();
 
-    if (!geoRes.ok) {
-      throw new Error('No se pudo consultar el servicio de geolocalización.');
+    const candidates: string[] = [];
+    if (cleanedAddress && rawDistrict) {
+      candidates.push(`${cleanedAddress}, ${rawDistrict}, Lima, Peru`);
+      candidates.push(`${cleanedAddress}, ${rawDistrict}, Peru`);
+    }
+    if (streetOnly && streetOnly !== cleanedAddress && rawDistrict) {
+      candidates.push(`${streetOnly}, ${rawDistrict}, Lima, Peru`);
+    }
+    if (cleanedAddress && !rawDistrict) {
+      candidates.push(`${cleanedAddress}, Lima, Peru`);
+    }
+    if (rawDistrict) {
+      candidates.push(`${rawDistrict}, Lima, Peru`);
+      candidates.push(`${rawDistrict}, Peru`);
     }
 
-    const geoData = (await geoRes.json()) as Array<{
-      lat: string;
-      lon: string;
-      display_name: string;
-    }>;
+    let geo: { lat: number; lon: number; displayName: string } | null = null;
+    for (const q of candidates) {
+      geo = await queryNominatim(q);
+      if (geo) break;
+    }
 
-    if (!geoData || geoData.length === 0) {
+    if (!geo) {
       return res.status(404).json({
         error:
-          'No se encontró la ubicación exacta en el mapa. Verifica la dirección y el distrito.',
+          'No se pudo verificar la dirección y el distrito en el mapa. Revisa que el distrito y la calle estén escritos correctamente.',
       });
     }
 
-    const lat = Number(geoData[0].lat);
-    const lon = Number(geoData[0].lon);
+    const { lat, lon, displayName } = geo;
 
     // 2. Query Overpass API within 1000m radius
     const overpassQuery = `
@@ -158,7 +200,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     return res.status(200).json({
       coordinates: { lat, lon },
-      displayName: geoData[0].display_name,
+      displayName,
       places: places.slice(0, 35),
       source: 'OpenStreetMap (Nominatim + Overpass API)',
     });
