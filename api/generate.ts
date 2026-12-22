@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI } from '@google/genai';
+import { requireAuth } from './_auth.js';
 
 const SYSTEM_PROMPT = `Actúa como especialista en redacción comercial inmobiliaria para el mercado peruano. Convierte el material proporcionado por el usuario en un único anuncio en español formal, natural, profesional y directo, listo para publicar.
 
@@ -153,6 +154,9 @@ function buildPlainText(title: string, sections: Array<{ heading: string; type: 
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (!requireAuth(req)) {
+    return res.status(401).json({ error: 'No autorizado. Inicia sesión para continuar.' });
+  }
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Método no permitido' });
   }

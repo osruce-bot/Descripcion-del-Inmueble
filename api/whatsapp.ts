@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI } from '@google/genai';
+import { requireAuth } from './_auth.js';
 
 const WHATSAPP_SYSTEM_PROMPT = `## Objetivo
 Redacta mensajes de WhatsApp listos para copiar para clientes interesados en inmuebles en venta o alquiler de Oscar Russo, de Remax Power Expo.
@@ -117,6 +118,9 @@ async function tryFetchUrlText(url: string): Promise<string | null> {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (!requireAuth(req)) {
+    return res.status(401).json({ error: 'No autorizado. Inicia sesión para continuar.' });
+  }
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Método no permitido' });
   }

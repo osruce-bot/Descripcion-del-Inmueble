@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { requireAuth } from './_auth.js';
 import { initializeApp, getApps, getApp } from 'firebase/app';
 import {
   getFirestore,
@@ -42,6 +43,9 @@ function isEmpty(val: unknown): boolean {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (!requireAuth(req)) {
+    return res.status(401).json({ error: 'No autorizado. Inicia sesión para continuar.' });
+  }
   const db = getCrmDb();
 
   if (req.method === 'GET') {

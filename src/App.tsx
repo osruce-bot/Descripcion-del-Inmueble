@@ -24,7 +24,9 @@ import {
   RefreshCw,
   Compass,
   Pencil,
+  LogOut,
 } from 'lucide-react';
+import LoginScreen from './components/LoginScreen';
 import WhatsappWindow, { type WhatsappWindowHandle } from './components/WhatsappWindow';
 import CrmSyncModal from './components/CrmSyncModal';
 import DistrictAutocomplete from './components/DistrictAutocomplete';
@@ -115,13 +117,38 @@ export default function App() {
   });
   const [isLoadingRecords, setIsLoadingRecords] = useState(true);
 
+  const [authChecked, setAuthChecked] = useState(false);
+  const [username, setUsername] = useState<string | null>(null);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const whatsappRef = useRef<WhatsappWindowHandle>(null);
 
   useEffect(() => {
-    void loadRecords();
-    void preloadCrmProperties();
+    fetch('/api/auth/me', { credentials: 'include' })
+      .then(async (res) => {
+        if (res.ok) {
+          const data = (await res.json().catch(() => ({}))) as {
+            user?: { username?: string };
+          };
+          setUsername(data?.user?.username || 'orusso');
+          void loadRecords();
+          void preloadCrmProperties();
+        } else {
+          setUsername(null);
+        }
+      })
+      .catch(() => {
+        setUsername(null);
+      })
+      .finally(() => {
+        setAuthChecked(true);
+      });
   }, []);
+
+  async function handleLogout() {
+    await fetch('/api/auth/logout', { method: 'POST', credentials: 'include' }).catch(() => {});
+    setUsername(null);
+  }
 
   async function preloadCrmProperties() {
     try {
@@ -829,6 +856,26 @@ export default function App() {
     );
   }, [records, searchQuery]);
 
+  if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center text-sm font-semibold text-slate-700">
+        Verificando acceso...
+      </div>
+    );
+  }
+
+  if (!username) {
+    return (
+      <LoginScreen
+        onSuccess={(u) => {
+          setUsername(u);
+          void loadRecords();
+          void preloadCrmProperties();
+        }}
+      />
+    );
+  }
+
   return (
     <div className="min-h-screen flex flex-col bg-slate-50 text-slate-900">
       {/* Header */}
@@ -913,6 +960,16 @@ export default function App() {
             >
               <Plus className="h-4 w-4" />
               <span className="hidden sm:inline">Nuevo</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => void handleLogout()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-xs sm:text-sm font-medium text-slate-600 hover:bg-red-50 hover:text-red-700 hover:border-red-200 transition"
+              title={`Cerrar sesión (${username})`}
+            >
+              <LogOut className="h-4 w-4" />
+              <span className="hidden sm:inline">Salir</span>
             </button>
           </div>
         </div>
@@ -1104,7 +1161,27 @@ export default function App() {
                       const metrajeDisplay =
                         metrajeParts.length > 0 ? metrajeParts.join(' · ') : '—';
 
-                      return (
+                      if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center text-sm font-semibold text-slate-700">
+        Verificando acceso...
+      </div>
+    );
+  }
+
+  if (!username) {
+    return (
+      <LoginScreen
+        onSuccess={(u) => {
+          setUsername(u);
+          void loadRecords();
+          void preloadCrmProperties();
+        }}
+      />
+    );
+  }
+
+  return (
                         <tr
                           key={rec.id}
                           className={`transition hover:bg-slate-50/80 ${
@@ -1621,7 +1698,27 @@ export default function App() {
                       {nearbyPlaces.map((p) => {
                         const key = `${p.category}:${p.name}`;
                         const isChecked = selectedNearbyKeys.includes(key);
-                        return (
+                        if (!authChecked) {
+    return (
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center text-sm font-semibold text-slate-700">
+        Verificando acceso...
+      </div>
+    );
+  }
+
+  if (!username) {
+    return (
+      <LoginScreen
+        onSuccess={(u) => {
+          setUsername(u);
+          void loadRecords();
+          void preloadCrmProperties();
+        }}
+      />
+    );
+  }
+
+  return (
                           <label
                             key={key}
                             className="flex items-center justify-between gap-2 cursor-pointer rounded-lg px-1.5 py-1 hover:bg-blue-100/50"

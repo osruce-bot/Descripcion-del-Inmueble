@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { requireAuth } from './_auth.js';
 
 export interface NearbyPlace {
   name: string;
@@ -243,6 +244,9 @@ async function queryNominatim(
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (!requireAuth(req)) {
+    return res.status(401).json({ error: 'No autorizado. Inicia sesión para continuar.' });
+  }
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Método no permitido' });
   }

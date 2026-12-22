@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { requireAuth } from './_auth.js';
 
 interface StoredRecord {
   id: string;
@@ -98,6 +99,9 @@ async function deleteLocalRecord(repoPath: string): Promise<void> {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
+  if (!requireAuth(req)) {
+    return res.status(401).json({ error: 'No autorizado. Inicia sesión para continuar.' });
+  }
   const gh = getGitHubConfig();
 
   if (req.method === 'GET') {
