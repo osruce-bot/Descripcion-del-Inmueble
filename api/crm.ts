@@ -199,6 +199,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           fillIfEmpty('deposits', body.newProperty.deposits);
         }
 
+        fillIfEmpty('systemId', body.systemId);
         fillIfEmpty('anioConstruccion', body.anioConstruccion);
         fillIfEmpty('listingUrl', body.listingUrl);
         fillIfEmpty('videoUrl', body.videoUrl);
@@ -214,12 +215,34 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           updatePayload.whatsappMessage = body.whatsappMessage;
 
         await setDoc(ref, updatePayload, { merge: true });
+        const merged = { ...existingData, ...updatePayload };
         return res.status(200).json({
           ok: true,
           propertyId: targetId,
-          systemId: String(existingData.systemId || ''),
+          systemId: String(merged.systemId || ''),
           mergedExisting: true,
           adUpdatedAt: now,
+          property: {
+            id: targetId,
+            systemId: String(merged.systemId || ''),
+            title: String(merged.title || ''),
+            ownerName: String(merged.ownerName || ''),
+            operationType: String(merged.operationType || 'venta'),
+            propertyType: String(merged.propertyType || 'Departamento'),
+            currency: merged.currency === 'PEN' ? 'PEN' : 'USD',
+            price: Number(merged.price) || 0,
+            address: String(merged.address || ''),
+            district: String(merged.district || ''),
+            province: String(merged.province || ''),
+            beds: Number(merged.beds) || 0,
+            baths: Number(merged.baths) || 0,
+            sqft: Number(merged.sqft) || 0,
+            parkingSpots: Number(merged.parkingSpots) || 0,
+            deposits: Number(merged.deposits) || 0,
+            anioConstruccion: merged.anioConstruccion ? String(merged.anioConstruccion) : undefined,
+            status: String(merged.status || 'alta'),
+            notes: String(merged.notes || ''),
+          },
         });
       }
 

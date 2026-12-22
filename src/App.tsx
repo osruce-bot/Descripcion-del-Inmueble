@@ -328,6 +328,7 @@ export default function App() {
         ok?: boolean;
         propertyId?: string;
         systemId?: string;
+        property?: CrmProperty;
         error?: string;
       };
 
@@ -335,10 +336,25 @@ export default function App() {
         throw new Error(data.error || 'Error al sincronizar con Suite / CRM.');
       }
 
-      if (!linkedCrmProperty && data.propertyId) {
+      const resolvedSystemId = data.property?.systemId || data.systemId || '';
+      if (resolvedSystemId) {
+        setAdId(resolvedSystemId);
+        setAutoMatchedNotice(`ID sincronizado desde Suite: ${resolvedSystemId}`);
+      }
+
+      if (data.property) {
+        setLinkedCrmProperty(data.property);
+        if (!district && data.property.district) setDistrict(toTitleCase(data.property.district));
+        if (!ownerName && data.property.ownerName) setOwnerName(toTitleCase(data.property.ownerName));
+        if (!antiguedad && data.property.anioConstruccion) setAntiguedad(data.property.anioConstruccion);
+        if (!precio && data.property.price) {
+          setMoneda(data.property.currency === 'PEN' ? 'PEN' : 'USD');
+          setPrecio(String(data.property.price));
+        }
+      } else if (!linkedCrmProperty && data.propertyId) {
         setLinkedCrmProperty({
           id: data.propertyId,
-          systemId: data.systemId || '',
+          systemId: resolvedSystemId,
           title: result?.title || 'Nuevo inmueble',
           ownerName: '',
           operationType: result?.metadata?.operacion || 'venta',
@@ -358,10 +374,30 @@ export default function App() {
         });
       }
 
+      // Also update matching saved record in Historial with the latest Suite ID & link status
+      if (activeRecordId || resolvedSystemId) {
+        setRecords((prev) => {
+          const updated = prev.map((r) =>
+            r.id === activeRecordId || (data.propertyId && r.suitePropertyId === data.propertyId)
+              ? {
+                  ...r,
+                  adId: resolvedSystemId || r.adId,
+                  suiteLinked: true,
+                  suitePropertyId: data.propertyId || r.suitePropertyId,
+                }
+              : r
+          );
+          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updated));
+          return updated;
+        });
+      }
+
+      void preloadCrmProperties();
+
       setCrmSyncMessage(
-        linkedCrmProperty
-          ? 'Sincronizado con Suite / CRM Cartera'
-          : `Creado en Suite / CRM (${data.systemId || data.propertyId})`
+        resolvedSystemId
+          ? `Sincronizado con Suite (${resolvedSystemId})`
+          : 'Sincronizado con Suite / CRM Cartera'
       );
     } catch (err) {
       setError(
