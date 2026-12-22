@@ -59,6 +59,7 @@ export interface PropertyRecord {
   areaTechada?: string;
   areaLibre?: string;
   antiguedad?: string;
+  anioConstruccion?: string;
   adId?: string;
   ownerName?: string;
   whatsappMessage?: string;

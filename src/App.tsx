@@ -29,6 +29,7 @@ import WhatsappWindow, { type WhatsappWindowHandle } from './components/Whatsapp
 import CrmSyncModal from './components/CrmSyncModal';
 import DistrictAutocomplete from './components/DistrictAutocomplete';
 import { normalizeForSearch, toTitleCase } from './data/limaDistricts';
+import { calculateAntiguedad } from './utils/antiguedad';
 import type {
   AttachmentFile,
   CrmProperty,
@@ -415,12 +416,15 @@ export default function App() {
           ].join('\n')
         : null;
 
+    const antiguedadCalc = calculateAntiguedad(antiguedad);
     const structured = [
       adId.trim() ? `ID del anuncio / Sigi: ${adId.trim()}` : null,
       district.trim() ? `Distrito: ${toTitleCase(district.trim())}` : null,
       areaTechada.trim() ? `Área techada: ${areaTechada.trim()} m²` : null,
       areaLibre.trim() ? `Área libre: ${areaLibre.trim()} m²` : null,
-      antiguedad.trim() ? `Antigüedad del inmueble: ${toTitleCase(antiguedad.trim())}` : null,
+      antiguedadCalc.label
+        ? `Antigüedad calculada al ${new Date().getFullYear()}: ${antiguedadCalc.label}`
+        : null,
       nearbyLines,
     ].filter(Boolean);
 
@@ -514,7 +518,8 @@ export default function App() {
       district: district.trim() || undefined,
       areaTechada: areaTechada.trim() || undefined,
       areaLibre: areaLibre.trim() || undefined,
-      antiguedad: antiguedad.trim() || undefined,
+      anioConstruccion: antiguedad.trim() || undefined,
+      antiguedad: calculateAntiguedad(antiguedad).label || undefined,
       adId: adId.trim() || undefined,
       ownerName: ownerName.trim() || undefined,
       whatsappMessage: waData?.whatsappMessage || undefined,
@@ -595,7 +600,7 @@ export default function App() {
     setDistrict(record.district ? toTitleCase(record.district) : '');
     setAreaTechada(record.areaTechada || '');
     setAreaLibre(record.areaLibre || '');
-    setAntiguedad(record.antiguedad ? toTitleCase(record.antiguedad) : '');
+    setAntiguedad(record.anioConstruccion || (record.antiguedad ? toTitleCase(record.antiguedad) : ''));
     setAdId(record.adId || '');
     setOwnerName(record.ownerName ? toTitleCase(record.ownerName) : '');
     setEsConstructora(record.esConstructora);
@@ -1004,7 +1009,7 @@ export default function App() {
                             {rec.metadata?.depositos || '—'}
                           </td>
                           <td className="px-3 py-3 whitespace-nowrap text-slate-700">
-                            {rec.antiguedad || '—'}
+                            {calculateAntiguedad(rec.anioConstruccion || rec.antiguedad).label || '—'}
                           </td>
                           <td className="px-3 py-3 text-slate-900 font-semibold max-w-xs">
                             <div className="line-clamp-2" title={rec.title}>
@@ -1150,7 +1155,7 @@ export default function App() {
 
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">
-                    Antigüedad
+                    Año de construcción
                   </label>
                   <input
                     type="text"
@@ -1159,9 +1164,14 @@ export default function App() {
                     onBlur={() => {
                       if (antiguedad.trim()) setAntiguedad(toTitleCase(antiguedad.trim()));
                     }}
-                    placeholder="Ej: 8 Años / Estreno"
+                    placeholder="Ej: 2018 o Estreno"
                     className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
                   />
+                  {antiguedad.trim() && calculateAntiguedad(antiguedad).years !== null && (
+                    <p className="mt-1 text-[11px] font-medium text-blue-700">
+                      {calculateAntiguedad(antiguedad).label} al {new Date().getFullYear()}
+                    </p>
+                  )}
                 </div>
               </div>
 
