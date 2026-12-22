@@ -59,6 +59,7 @@ export interface PropertyRecord {
   antiguedad?: string;
   adId?: string;
   ownerName?: string;
+  whatsappMessage?: string;
   esConstructora: boolean;
   omitirCertificadoVencido: boolean;
   repoPath?: string;

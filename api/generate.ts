@@ -18,9 +18,10 @@ const SYSTEM_PROMPT = `Actúa como especialista en redacción comercial inmobili
 
 ## 2. Título del anuncio
 Redacta un solo título en mayúsculas, conciso y directo (evita que sea demasiado largo).
-- Viviendas: Incluye tipo de inmueble, operación, distrito y detalles principales como número de habitaciones, baños y cocheras (cuando aplique).
-  Ejemplo: DEPARTAMENTO EN ALQUILER EN MIRAFLORES | 3 HAB. | 2 BAÑOS | 2 COCHERAS
-- Terrenos y otros inmuebles: Incluye tipo de inmueble, operación, distrito y área total o atributo principal. No fuerces el dato de habitaciones ni escribas «0 habitaciones».
+- Incluye SIEMPRE el metraje más grande de todos los ingresados (entre área total, área de terreno, área ocupada o área techada).
+- Viviendas: Incluye tipo de inmueble, operación, distrito, el metraje más grande y detalles principales como número de habitaciones, baños y cocheras (cuando aplique).
+  Ejemplo: DEPARTAMENTO EN ALQUILER EN MIRAFLORES | 180 M² | 3 HAB. | 2 BAÑOS | 2 COCHERAS
+- Terrenos y otros inmuebles: Incluye tipo de inmueble, operación, distrito, el metraje más grande y un atributo principal. No fuerces el dato de habitaciones ni escribas «0 habitaciones».
   Ejemplo: TERRENO EN VENTA EN SURCO | 330 M² | FRENTE A PARQUE
 
 ## 3. Estructura del anuncio

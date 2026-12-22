@@ -23,6 +23,7 @@ import {
   MessageCircle,
   RefreshCw,
   Compass,
+  Pencil,
 } from 'lucide-react';
 import WhatsappWindow, { type WhatsappWindowHandle } from './components/WhatsappWindow';
 import CrmSyncModal from './components/CrmSyncModal';
@@ -74,7 +75,8 @@ export default function App() {
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeWindow, setActiveWindow] = useState<'anuncio' | 'whatsapp'>('anuncio');
+  const [activeWindow, setActiveWindow] = useState<'anuncio' | 'whatsapp' | 'historial'>('anuncio');
+  const [isEditingAd, setIsEditingAd] = useState(false);
   const [whatsappStatus, setWhatsappStatus] = useState<
     'idle' | 'loading' | 'needs_confirmation' | 'ready'
   >('idle');
@@ -495,6 +497,7 @@ export default function App() {
 
     const now = new Date().toISOString();
     const id = activeRecordId || `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const waData = whatsappRef.current?.getExportData();
 
     const record: PropertyRecord = {
       id,
@@ -514,6 +517,7 @@ export default function App() {
       antiguedad: antiguedad.trim() || undefined,
       adId: adId.trim() || undefined,
       ownerName: ownerName.trim() || undefined,
+      whatsappMessage: waData?.whatsappMessage || undefined,
       esConstructora,
       omitirCertificadoVencido,
       repoPath: activeRepoPath,
@@ -608,7 +612,29 @@ export default function App() {
       sources: record.sources,
       metadata: record.metadata,
     });
+    if (record.whatsappMessage) {
+      whatsappRef.current?.applyCrmData({
+        existingMessage: record.whatsappMessage,
+      });
+    }
+    setIsEditingAd(false);
+    setActiveWindow('anuncio');
     setIsDrawerOpen(false);
+  }
+
+  function rebuildPlainText(
+    titleText: string,
+    sectionsList: Array<{ heading: string; type: string; content: string[] }>
+  ): string {
+    const lines: string[] = [titleText, ''];
+    for (const sec of sectionsList) {
+      lines.push(sec.heading);
+      for (const item of sec.content) {
+        lines.push(sec.type === 'bullets' ? `• ${item}` : item);
+      }
+      lines.push('');
+    }
+    return lines.join('\n').trim();
   }
 
   function handleNewListing() {
@@ -799,6 +825,28 @@ export default function App() {
               </span>
             )}
           </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveWindow('historial')}
+            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition ${
+              activeWindow === 'historial'
+                ? 'bg-[#0B1F3A] text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <History className="h-4 w-4" />
+            <span>Historial de Registros</span>
+            <span
+              className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                activeWindow === 'historial'
+                  ? 'bg-white/20 text-white'
+                  : 'bg-slate-100 text-slate-700'
+              }`}
+            >
+              {records.length}
+            </span>
+          </button>
         </div>
       </div>
 
@@ -848,6 +896,109 @@ export default function App() {
             </div>
           </div>
         )}
+        <div className={activeWindow === 'historial' ? 'block' : 'hidden'}>
+          <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-slate-900">
+                  Historial de Registros Guardados
+                </h2>
+                <p className="text-xs text-slate-500">
+                  Consulta cualquier inmueble guardado, edita su anuncio o mensaje de WhatsApp y guarda los cambios en tu repositorio.
+                </p>
+              </div>
+              <div className="relative w-full sm:w-80">
+                <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                  placeholder="Buscar por título, distrito, ID o tipo..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                />
+              </div>
+            </div>
+
+            {isLoadingRecords ? (
+              <div className="flex items-center justify-center py-12 text-slate-400">
+                <Loader2 className="h-6 w-6 animate-spin" />
+              </div>
+            ) : filteredRecords.length === 0 ? (
+              <div className="text-center py-12 text-sm text-slate-500">
+                No hay registros guardados que coincidan con tu búsqueda.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {filteredRecords.map((rec) => (
+                  <div
+                    key={rec.id}
+                    className={`rounded-xl border p-4 flex flex-col justify-between gap-3 transition ${
+                      activeRecordId === rec.id
+                        ? 'border-[#0B1F3A] bg-slate-50'
+                        : 'border-slate-200 hover:border-slate-300 bg-white'
+                    }`}
+                  >
+                    <div className="space-y-2">
+                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                        {rec.adId && (
+                          <span className="rounded bg-[#0B1F3A] px-1.5 py-0.5 font-bold text-white">
+                            {rec.adId}
+                          </span>
+                        )}
+                        {rec.district && (
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-700">
+                            {rec.district}
+                          </span>
+                        )}
+                        {rec.metadata?.operacion && (
+                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600">
+                            {rec.metadata.operacion}
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-xs font-bold text-slate-900 line-clamp-2">
+                        {rec.title}
+                      </h3>
+                      <p className="text-[11px] text-slate-500 line-clamp-3">
+                        {rec.plainText}
+                      </p>
+                    </div>
+
+                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
+                      <span className="text-[11px] text-slate-400">
+                        Act:{' '}
+                        {new Date(rec.updatedAt).toLocaleDateString('es-PE', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </span>
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={() => handleLoadRecord(rec)}
+                          className="inline-flex items-center gap-1 rounded-lg bg-[#0B1F3A] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#132f57] transition"
+                        >
+                          <Pencil className="h-3 w-3" />
+                          <span>Consultar / Editar</span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void handleDeleteRecord(rec)}
+                          className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition"
+                          title="Eliminar"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        </div>
+
         <div className={activeWindow === 'whatsapp' ? 'block' : 'hidden'}>
           <WhatsappWindow
             ref={whatsappRef}
@@ -1261,6 +1412,19 @@ export default function App() {
 
                       <button
                         type="button"
+                        onClick={() => setIsEditingAd((prev) => !prev)}
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                          isEditingAd
+                            ? 'border-amber-300 bg-amber-50 text-amber-800'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        <span>{isEditingAd ? 'Ver vista previa' : 'Editar texto'}</span>
+                      </button>
+
+                      <button
+                        type="button"
                         onClick={() => {
                           if (whatsappStatus === 'idle') {
                             void whatsappRef.current?.triggerInitial({
@@ -1317,39 +1481,102 @@ export default function App() {
                     </div>
                   )}
 
-                  {/* Ad Document Preview */}
-                  <div className="p-6 sm:p-8 space-y-5 text-slate-800">
-                    <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[#0B1F3A] leading-snug">
-                      {result.title}
-                    </h2>
-
-                    {result.sections.map((section, idx) => (
-                      <div key={idx} className="space-y-2">
-                        <h3 className="text-sm font-bold text-slate-900 tracking-wide">
-                          {section.heading}
-                        </h3>
-
-                        {section.type === 'bullets' ? (
-                          <ul className="list-disc pl-5 space-y-1 text-sm leading-relaxed text-slate-700">
-                            {section.content.map((item, i) => (
-                              <li key={i}>{item}</li>
-                            ))}
-                          </ul>
-                        ) : (
-                          <div className="space-y-2.5">
-                            {section.content.map((para, i) => (
-                              <p
-                                key={i}
-                                className="text-sm leading-relaxed text-slate-700 text-justify"
-                              >
-                                {para}
-                              </p>
-                            ))}
-                          </div>
-                        )}
+                  {/* Ad Document Preview / In-Place Editor */}
+                  {isEditingAd ? (
+                    <div className="p-6 sm:p-8 space-y-5 bg-amber-50/20">
+                      <div>
+                        <label className="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1">
+                          Título del anuncio
+                        </label>
+                        <input
+                          type="text"
+                          value={result.title}
+                          onChange={(e) => {
+                            const newTitle = e.target.value;
+                            setResult((prev) =>
+                              prev
+                                ? {
+                                    ...prev,
+                                    title: newTitle,
+                                    plainText: rebuildPlainText(
+                                      newTitle,
+                                      prev.sections || []
+                                    ),
+                                  }
+                                : prev
+                            );
+                          }}
+                          className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm font-bold text-[#0B1F3A] focus:border-[#0B1F3A] focus:outline-none"
+                        />
                       </div>
-                    ))}
-                  </div>
+
+                      {result.sections.map((section, idx) => (
+                        <div key={idx} className="space-y-1.5">
+                          <label className="block text-xs font-bold text-slate-800">
+                            {section.heading}{' '}
+                            <span className="font-normal text-slate-500">
+                              ({section.type === 'bullets' ? 'una viñeta por línea' : 'un párrafo por línea'})
+                            </span>
+                          </label>
+                          <textarea
+                            rows={section.type === 'bullets' ? Math.max(4, section.content.length) : 4}
+                            value={section.content.join('\n')}
+                            onChange={(e) => {
+                              const lines = e.target.value.split('\n');
+                              setResult((prev) => {
+                                if (!prev || !prev.sections) return prev;
+                                const updatedSections = prev.sections.map((s, sIdx) =>
+                                  sIdx === idx ? { ...s, content: lines } : s
+                                );
+                                return {
+                                  ...prev,
+                                  sections: updatedSections,
+                                  plainText: rebuildPlainText(
+                                    prev.title || '',
+                                    updatedSections
+                                  ),
+                                };
+                              });
+                            }}
+                            className="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-800 focus:border-[#0B1F3A] focus:outline-none"
+                          />
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="p-6 sm:p-8 space-y-5 text-slate-800">
+                      <h2 className="text-base sm:text-lg font-extrabold tracking-tight text-[#0B1F3A] leading-snug">
+                        {result.title}
+                      </h2>
+
+                      {result.sections.map((section, idx) => (
+                        <div key={idx} className="space-y-2">
+                          <h3 className="text-sm font-bold text-slate-900 tracking-wide">
+                            {section.heading}
+                          </h3>
+
+                          {section.type === 'bullets' ? (
+                            <ul className="list-disc pl-5 space-y-1 text-sm leading-relaxed text-slate-700">
+                              {section.content.map((item, i) => (
+                                <li key={i}>{item}</li>
+                              ))}
+                            </ul>
+                          ) : (
+                            <div className="space-y-2.5">
+                              {section.content.map((para, i) => (
+                                <p
+                                  key={i}
+                                  className="text-sm leading-relaxed text-slate-700 text-justify"
+                                >
+                                  {para}
+                                </p>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
                 </div>
 
                 {/* Sources (Strictly outside the ad and .docx) */}
