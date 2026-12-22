@@ -20,7 +20,9 @@ import {
   X,
   AlertCircle,
   ExternalLink,
+  MessageCircle,
 } from 'lucide-react';
+import WhatsappWindow from './components/WhatsappWindow';
 import type {
   AttachmentFile,
   GeneratedAdResponse,
@@ -56,6 +58,8 @@ export default function App() {
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [activeWindow, setActiveWindow] = useState<'anuncio' | 'whatsapp'>('anuncio');
+  const [whatsappPrefill, setWhatsappPrefill] = useState<string | undefined>(undefined);
 
   // Records & storage state
   const [records, setRecords] = useState<PropertyRecord[]>([]);
@@ -380,8 +384,44 @@ export default function App() {
         </div>
       </header>
 
+      {/* Window Switcher */}
+      <div className="border-b border-slate-200 bg-white">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 flex items-center gap-2 py-2">
+          <button
+            type="button"
+            onClick={() => setActiveWindow('anuncio')}
+            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition ${
+              activeWindow === 'anuncio'
+                ? 'bg-[#0B1F3A] text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <FileText className="h-4 w-4" />
+            <span>Anuncio Inmobiliario (Word / PDF)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveWindow('whatsapp')}
+            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition ${
+              activeWindow === 'whatsapp'
+                ? 'bg-emerald-600 text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <MessageCircle className="h-4 w-4" />
+            <span>Mensaje de WhatsApp</span>
+          </button>
+        </div>
+      </div>
+
       {/* Main Content */}
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
+        <div className={activeWindow === 'whatsapp' ? 'block' : 'hidden'}>
+          <WhatsappWindow prefillText={whatsappPrefill} />
+        </div>
+
+        <div className={activeWindow === 'anuncio' ? 'block' : 'hidden'}>
         {error && (
           <div className="mb-5 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800">
             <AlertCircle className="h-5 w-5 shrink-0 text-red-600 mt-0.5" />
@@ -634,6 +674,18 @@ export default function App() {
                         <Download className="h-3.5 w-3.5 text-red-600" />
                         <span>PDF Justificado</span>
                       </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setWhatsappPrefill(result.plainText || rawInput);
+                          setActiveWindow('whatsapp');
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100 transition"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" />
+                        <span>Pasar a WhatsApp</span>
+                      </button>
                     </div>
 
                     <button
@@ -726,6 +778,7 @@ export default function App() {
               </>
             )}
           </section>
+        </div>
         </div>
       </main>
 
