@@ -96,7 +96,7 @@ export default function App() {
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeWindow, setActiveWindow] = useState<'anuncio' | 'whatsapp' | 'historial'>('anuncio');
+  const [activeWindow, setActiveWindow] = useState<'anuncio' | 'whatsapp' | 'historial'>('historial');
   const [viewingRecord, setViewingRecord] = useState<PropertyRecord | null>(null);
   const [isEditingAd, setIsEditingAd] = useState(false);
   const [whatsappStatus, setWhatsappStatus] = useState<
@@ -161,7 +161,10 @@ export default function App() {
       const propId = params.get('propertyId');
       if (propId) {
         const match = list.find((p) => p.id === propId || p.systemId === propId);
-        if (match) handleSelectCrmProperty(match);
+        if (match) {
+          handleSelectCrmProperty(match);
+          setActiveWindow('anuncio');
+        }
       }
     } catch {
       // ignore
@@ -870,6 +873,7 @@ export default function App() {
     setResult(null);
     setError(null);
     setSaveMessage(null);
+    setActiveWindow('anuncio');
     whatsappRef.current?.resetOutput();
   }
 
