@@ -179,28 +179,14 @@ export default function App() {
 
     if (match) {
       const detectedId = match.systemId || match.id;
-      setAdId(detectedId);
-      setLinkedCrmProperty(match);
-      setAutoMatchedNotice(`ID cargado desde Suite: ${detectedId}`);
-      if (!district && match.district) setDistrict(toTitleCase(match.district));
-      if (!exactAddress && match.address) setExactAddress(toTitleCase(match.address));
-      if (!ownerName && match.ownerName) setOwnerName(toTitleCase(match.ownerName));
-      if (!areaTechada && match.sqft) setAreaTechada(String(match.sqft));
-      const formattedPrice = match.price
-        ? `${match.currency === 'PEN' ? 'S/' : 'USD'} ${match.price.toLocaleString()}`
-        : '';
-      whatsappRef.current?.applyCrmData({
-        priceInfo: formattedPrice,
-        listingUrl: match.listingUrl || '',
-        videoUrl: match.videoUrl || '',
-      });
+      handleSelectCrmProperty(match, `ID cargado desde Suite: ${detectedId}`);
     }
   }, [exactAddress, ownerName, district, adId, linkedCrmProperty, crmProperties]);
 
-  function handleSelectCrmProperty(prop: CrmProperty) {
+  function handleSelectCrmProperty(prop: CrmProperty, autoNotice?: string) {
     setLinkedCrmProperty(prop);
     setCrmSyncMessage(null);
-    setAutoMatchedNotice(null);
+    setAutoMatchedNotice(autoNotice || null);
     setError(null);
 
     setAdId(prop.systemId || prop.id);
