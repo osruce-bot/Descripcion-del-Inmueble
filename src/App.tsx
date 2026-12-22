@@ -250,9 +250,28 @@ export default function App() {
     const waData = whatsappRef.current?.getExportData();
 
     try {
+      const missingFieldPayload = {
+        title: result?.title || 'Inmueble sin título',
+        operationType: (operacion || result?.metadata?.operacion || 'venta').toLowerCase(),
+        propertyType: tipoInmueble || result?.metadata?.tipoInmueble || 'Departamento',
+        district: district.trim() || result?.metadata?.distrito || '',
+        address: exactAddress.trim(),
+        ownerName: ownerName.trim(),
+        currency: moneda,
+        price: parseFloat(precio.replace(/,/g, '')) || 0,
+        sqft:
+          parseFloat(areaTotal || areaTechada || result?.metadata?.areaTotal || '0') || 0,
+        beds: parseInt(habitaciones || result?.metadata?.habitaciones || '0', 10) || 0,
+        baths: parseFloat(banos || result?.metadata?.banos || '0') || 0,
+        parkingSpots: parseInt(cocheras || result?.metadata?.cocheras || '0', 10) || 0,
+        deposits: parseInt(depositos || result?.metadata?.depositos || '0', 10) || 0,
+      };
+
       const payload = linkedCrmProperty
         ? {
             propertyId: linkedCrmProperty.id,
+            systemId: adId.trim() || linkedCrmProperty.systemId,
+            newProperty: missingFieldPayload,
             adTitle: result?.title,
             adPlainText: result?.plainText,
             adSections: result?.sections,
@@ -263,16 +282,8 @@ export default function App() {
           }
         : {
             createIfMissing: true,
-            newProperty: {
-              title: result?.title || 'Inmueble sin título',
-              operationType: result?.metadata?.operacion?.toLowerCase() || 'venta',
-              propertyType: result?.metadata?.tipoInmueble || 'Departamento',
-              district: result?.metadata?.distrito || '',
-              address: exactAddress.trim(),
-              sqft: parseFloat(result?.metadata?.areaTotal || '0') || 0,
-              beds: parseInt(result?.metadata?.habitaciones || '0', 10) || 0,
-              baths: parseInt(result?.metadata?.banos || '0', 10) || 0,
-            },
+            systemId: adId.trim() || undefined,
+            newProperty: missingFieldPayload,
             adTitle: result?.title,
             adPlainText: result?.plainText,
             adSections: result?.sections,

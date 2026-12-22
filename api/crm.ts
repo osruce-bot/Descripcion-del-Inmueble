@@ -4,6 +4,7 @@ import {
   getFirestore,
   collection,
   getDocs,
+  getDoc,
   doc,
   setDoc,
 } from 'firebase/firestore';
@@ -23,6 +24,21 @@ const CRM_DB_ID =
 function getCrmDb() {
   const fbApp = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
   return getFirestore(fbApp, CRM_DB_ID);
+}
+
+function normalize(val: unknown): string {
+  return String(val || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .trim();
+}
+
+function isEmpty(val: unknown): boolean {
+  if (val === undefined || val === null) return true;
+  if (typeof val === 'string') return val.trim() === '';
+  if (typeof val === 'number') return isNaN(val) || val === 0;
+  return false;
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -79,18 +95,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     try {
       const body = req.body as {
         propertyId?: string;
+        systemId?: string;
         createIfMissing?: boolean;
         newProperty?: {
-          title: string;
+          title?: string;
           operationType?: string;
           propertyType?: string;
           district?: string;
           address?: string;
+          ownerName?: string;
           price?: number;
           currency?: 'USD' | 'PEN';
           sqft?: number;
           beds?: number;
           baths?: number;
+          parkingSpots?: number;
+          deposits?: number;
         };
         adTitle?: string;
         adPlainText?: string;
@@ -103,29 +123,105 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       const now = new Date().toISOString();
 
-      if (body.propertyId) {
-        const ref = doc(db, 'properties', body.propertyId);
+      let targetId = body.propertyId;
+      let existingData: Record<string, unknown> | null = null;
+
+      if (targetId) {
+        const snap = await getDoc(doc(db, 'properties', targetId));
+        if (snap.exists()) {
+          existingData = snap.data() as Record<string, unknown>;
+        }
+      } else {
+        // Search existing CRM properties to avoid duplicates
+        const allSnap = await getDocs(collection(db, 'properties'));
+        const reqSysId = normalize(body.systemId);
+        const reqAddr = normalize(body.newProperty?.address);
+        const reqDist = normalize(body.newProperty?.district);
+        const reqOwner = normalize(body.newProperty?.ownerName);
+
+        for (const d of allSnap.docs) {
+          const p = (d.data() || {}) as Record<string, unknown>;
+          const pSysId = normalize(p.systemId);
+          const pAddr = normalize(p.address);
+          const pDist = normalize(p.district);
+          const pOwner = normalize(p.ownerName);
+
+          const sysMatch = reqSysId && pSysId && reqSysId === pSysId;
+          const addrMatch =
+            reqAddr.length >= 5 &&
+            pAddr.length >= 5 &&
+            (pAddr.includes(reqAddr) || reqAddr.includes(pAddr)) &&
+            (!reqDist || !pDist || pDist === reqDist);
+          const ownerMatch =
+            reqOwner.length >= 4 &&
+            pOwner.length >= 4 &&
+            (pOwner.includes(reqOwner) || reqOwner.includes(pOwner)) &&
+            (!reqDist || !pDist || pDist === reqDist);
+
+          if (sysMatch || addrMatch || ownerMatch) {
+            targetId = d.id;
+            existingData = p;
+            break;
+          }
+        }
+      }
+
+      if (targetId && existingData) {
+        // Complete ONLY missing fields in Suite / CRM + save generated ad/WhatsApp outputs
+        const ref = doc(db, 'properties', targetId);
         const updatePayload: Record<string, unknown> = {
           adUpdatedAt: now,
           updatedAt: now,
         };
-        if (body.adTitle !== undefined) updatePayload.adTitle = body.adTitle;
+
+        const fillIfEmpty = (key: string, candidate: unknown) => {
+          if (isEmpty(existingData![key]) && !isEmpty(candidate)) {
+            updatePayload[key] = candidate;
+          }
+        };
+
+        if (body.newProperty) {
+          fillIfEmpty('district', body.newProperty.district);
+          fillIfEmpty('address', body.newProperty.address);
+          fillIfEmpty('operationType', body.newProperty.operationType);
+          fillIfEmpty('propertyType', body.newProperty.propertyType);
+          fillIfEmpty('ownerName', body.newProperty.ownerName);
+          fillIfEmpty('price', body.newProperty.price);
+          fillIfEmpty('currency', body.newProperty.currency);
+          fillIfEmpty('sqft', body.newProperty.sqft);
+          fillIfEmpty('beds', body.newProperty.beds);
+          fillIfEmpty('baths', body.newProperty.baths);
+          fillIfEmpty('parkingSpots', body.newProperty.parkingSpots);
+          fillIfEmpty('deposits', body.newProperty.deposits);
+        }
+
+        fillIfEmpty('anioConstruccion', body.anioConstruccion);
+        fillIfEmpty('listingUrl', body.listingUrl);
+        fillIfEmpty('videoUrl', body.videoUrl);
+
+        if (body.adTitle !== undefined && isEmpty(existingData.adTitle)) {
+          updatePayload.adTitle = body.adTitle;
+        } else if (body.adTitle !== undefined) {
+          updatePayload.adTitle = body.adTitle;
+        }
         if (body.adPlainText !== undefined) updatePayload.adPlainText = body.adPlainText;
         if (body.adSections !== undefined) updatePayload.adSections = body.adSections;
         if (body.whatsappMessage !== undefined)
           updatePayload.whatsappMessage = body.whatsappMessage;
-        if (body.listingUrl !== undefined) updatePayload.listingUrl = body.listingUrl;
-        if (body.videoUrl !== undefined) updatePayload.videoUrl = body.videoUrl;
-        if (body.anioConstruccion !== undefined)
-          updatePayload.anioConstruccion = body.anioConstruccion;
 
         await setDoc(ref, updatePayload, { merge: true });
-        return res.status(200).json({ ok: true, propertyId: body.propertyId, adUpdatedAt: now });
+        return res.status(200).json({
+          ok: true,
+          propertyId: targetId,
+          systemId: String(existingData.systemId || ''),
+          mergedExisting: true,
+          adUpdatedAt: now,
+        });
       }
 
       if (body.createIfMissing && body.newProperty?.title) {
         const newId = `prop-${Date.now().toString(36)}`;
-        const systemId = `PROP-${Math.floor(1000 + Math.random() * 9000)}`;
+        const systemId = body.systemId?.trim() || `PROP-${Math.floor(1000 + Math.random() * 9000)}`;
         const ref = doc(db, 'properties', newId);
         const newDoc = {
           id: newId,
@@ -135,13 +231,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           propertyType: body.newProperty.propertyType || 'Departamento',
           district: body.newProperty.district || '',
           address: body.newProperty.address || '',
+          ownerName: body.newProperty.ownerName || '',
           region: 'Lima',
           price: Number(body.newProperty.price) || 0,
           currency: body.newProperty.currency === 'PEN' ? 'PEN' : 'USD',
           sqft: Number(body.newProperty.sqft) || 0,
           beds: Number(body.newProperty.beds) || 0,
           baths: Number(body.newProperty.baths) || 0,
-          ownerName: '',
+          parkingSpots: Number(body.newProperty.parkingSpots) || 0,
+          deposits: Number(body.newProperty.deposits) || 0,
           status: 'alta',
           imageUrl: '',
           contactName: '',
@@ -163,7 +261,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           updatedAt: now,
         };
         await setDoc(ref, newDoc);
-        return res.status(200).json({ ok: true, propertyId: newId, systemId, adUpdatedAt: now });
+        return res.status(200).json({
+          ok: true,
+          propertyId: newId,
+          systemId,
+          mergedExisting: false,
+          adUpdatedAt: now,
+        });
       }
 
       return res.status(400).json({ error: 'Falta propertyId o datos de la nueva propiedad.' });
