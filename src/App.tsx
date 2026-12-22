@@ -677,9 +677,11 @@ export default function App() {
     return records.filter(
       (r) =>
         r.title.toLowerCase().includes(q) ||
-        r.metadata?.distrito?.toLowerCase().includes(q) ||
-        r.metadata?.tipoInmueble?.toLowerCase().includes(q) ||
-        r.metadata?.operacion?.toLowerCase().includes(q)
+        (r.adId || '').toLowerCase().includes(q) ||
+        (r.ownerName || '').toLowerCase().includes(q) ||
+        (r.district || r.metadata?.distrito || '').toLowerCase().includes(q) ||
+        (r.metadata?.tipoInmueble || '').toLowerCase().includes(q) ||
+        (r.metadata?.operacion || '').toLowerCase().includes(q)
     );
   }, [records, searchQuery]);
 
@@ -928,72 +930,119 @@ export default function App() {
                 No hay registros guardados que coincidan con tu búsqueda.
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                {filteredRecords.map((rec) => (
-                  <div
-                    key={rec.id}
-                    className={`rounded-xl border p-4 flex flex-col justify-between gap-3 transition ${
-                      activeRecordId === rec.id
-                        ? 'border-[#0B1F3A] bg-slate-50'
-                        : 'border-slate-200 hover:border-slate-300 bg-white'
-                    }`}
-                  >
-                    <div className="space-y-2">
-                      <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                        {rec.adId && (
-                          <span className="rounded bg-[#0B1F3A] px-1.5 py-0.5 font-bold text-white">
-                            {rec.adId}
-                          </span>
-                        )}
-                        {rec.district && (
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 font-medium text-slate-700">
-                            {rec.district}
-                          </span>
-                        )}
-                        {rec.metadata?.operacion && (
-                          <span className="rounded bg-slate-100 px-1.5 py-0.5 text-slate-600">
-                            {rec.metadata.operacion}
-                          </span>
-                        )}
-                      </div>
-                      <h3 className="text-xs font-bold text-slate-900 line-clamp-2">
-                        {rec.title}
-                      </h3>
-                      <p className="text-[11px] text-slate-500 line-clamp-3">
-                        {rec.plainText}
-                      </p>
-                    </div>
+              <div className="overflow-x-auto rounded-xl border border-slate-200">
+                <table className="min-w-full divide-y divide-slate-200 text-xs">
+                  <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-600">
+                    <tr>
+                      <th className="px-3 py-3 text-left whitespace-nowrap">ID</th>
+                      <th className="px-3 py-3 text-left whitespace-nowrap">Operación</th>
+                      <th className="px-3 py-3 text-left whitespace-nowrap">Tipo</th>
+                      <th className="px-3 py-3 text-left whitespace-nowrap">Distrito</th>
+                      <th className="px-3 py-3 text-left whitespace-nowrap">Propietario</th>
+                      <th className="px-3 py-3 text-left whitespace-nowrap">Metraje</th>
+                      <th className="px-3 py-3 text-center whitespace-nowrap">Hab.</th>
+                      <th className="px-3 py-3 text-center whitespace-nowrap">Baños</th>
+                      <th className="px-3 py-3 text-center whitespace-nowrap">Cocheras</th>
+                      <th className="px-3 py-3 text-center whitespace-nowrap">Depósitos</th>
+                      <th className="px-3 py-3 text-left whitespace-nowrap">Antigüedad</th>
+                      <th className="px-3 py-3 text-left min-w-[220px]">Título del Anuncio</th>
+                      <th className="px-3 py-3 text-left whitespace-nowrap">Actualizado</th>
+                      <th className="px-3 py-3 text-right whitespace-nowrap">Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 bg-white">
+                    {filteredRecords.map((rec) => {
+                      const metrajeParts = [
+                        rec.metadata?.areaTotal,
+                        rec.areaTechada ? `Tech: ${rec.areaTechada} m²` : null,
+                        rec.areaLibre ? `Lib: ${rec.areaLibre} m²` : null,
+                      ].filter(Boolean);
+                      const metrajeDisplay =
+                        metrajeParts.length > 0 ? metrajeParts.join(' · ') : '—';
 
-                    <div className="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                      <span className="text-[11px] text-slate-400">
-                        Act:{' '}
-                        {new Date(rec.updatedAt).toLocaleDateString('es-PE', {
-                          day: '2-digit',
-                          month: 'short',
-                          year: 'numeric',
-                        })}
-                      </span>
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={() => handleLoadRecord(rec)}
-                          className="inline-flex items-center gap-1 rounded-lg bg-[#0B1F3A] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#132f57] transition"
+                      return (
+                        <tr
+                          key={rec.id}
+                          className={`transition hover:bg-slate-50/80 ${
+                            activeRecordId === rec.id ? 'bg-blue-50/40' : ''
+                          }`}
                         >
-                          <Pencil className="h-3 w-3" />
-                          <span>Consultar / Editar</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => void handleDeleteRecord(rec)}
-                          className="p-1.5 text-slate-400 hover:text-red-600 rounded-lg hover:bg-red-50 transition"
-                          title="Eliminar"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    </div>
-                  </div>
-                ))}
+                          <td className="px-3 py-3 whitespace-nowrap font-mono font-semibold text-[#0B1F3A]">
+                            {rec.adId || '—'}
+                          </td>
+                          <td className="px-3 py-3 whitespace-nowrap">
+                            {rec.metadata?.operacion ? (
+                              <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
+                                {rec.metadata.operacion}
+                              </span>
+                            ) : (
+                              '—'
+                            )}
+                          </td>
+                          <td className="px-3 py-3 whitespace-nowrap text-slate-700">
+                            {rec.metadata?.tipoInmueble || '—'}
+                          </td>
+                          <td className="px-3 py-3 whitespace-nowrap font-medium text-slate-800">
+                            {rec.district || rec.metadata?.distrito || '—'}
+                          </td>
+                          <td className="px-3 py-3 whitespace-nowrap text-slate-700">
+                            {rec.ownerName || '—'}
+                          </td>
+                          <td className="px-3 py-3 whitespace-nowrap text-slate-700">
+                            {metrajeDisplay}
+                          </td>
+                          <td className="px-3 py-3 text-center whitespace-nowrap text-slate-700">
+                            {rec.metadata?.habitaciones || '—'}
+                          </td>
+                          <td className="px-3 py-3 text-center whitespace-nowrap text-slate-700">
+                            {rec.metadata?.banos || '—'}
+                          </td>
+                          <td className="px-3 py-3 text-center whitespace-nowrap text-slate-700">
+                            {rec.metadata?.cocheras || '—'}
+                          </td>
+                          <td className="px-3 py-3 text-center whitespace-nowrap text-slate-700">
+                            {rec.metadata?.depositos || '—'}
+                          </td>
+                          <td className="px-3 py-3 whitespace-nowrap text-slate-700">
+                            {rec.antiguedad || '—'}
+                          </td>
+                          <td className="px-3 py-3 text-slate-900 font-semibold max-w-xs">
+                            <div className="line-clamp-2" title={rec.title}>
+                              {rec.title}
+                            </div>
+                          </td>
+                          <td className="px-3 py-3 whitespace-nowrap text-slate-500">
+                            {new Date(rec.updatedAt).toLocaleDateString('es-PE', {
+                              day: '2-digit',
+                              month: 'short',
+                              year: 'numeric',
+                            })}
+                          </td>
+                          <td className="px-3 py-3 whitespace-nowrap text-right">
+                            <div className="inline-flex items-center gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => handleLoadRecord(rec)}
+                                className="inline-flex items-center gap-1 rounded-lg bg-[#0B1F3A] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#132f57] transition"
+                              >
+                                <Pencil className="h-3 w-3" />
+                                <span>Editar</span>
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => void handleDeleteRecord(rec)}
+                                className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-100 transition"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                                <span>Eliminar</span>
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>

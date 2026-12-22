@@ -19,6 +19,8 @@ export interface PropertyMetadata {
   areaTotal?: string;
   habitaciones?: string;
   banos?: string;
+  cocheras?: string;
+  depositos?: string;
   esConstructora?: boolean;
 }
 

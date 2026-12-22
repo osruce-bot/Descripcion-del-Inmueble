@@ -96,6 +96,8 @@ Responde ÚNICAMENTE con un objeto JSON válido (sin texto adicional fuera del J
     "areaTotal": "Ej: 178 m²",
     "habitaciones": "Ej: 3",
     "banos": "Ej: 1 completo, 1 de servicio",
+    "cocheras": "Ej: 2",
+    "depositos": "Ej: 1",
     "esConstructora": false
   }
 }`;
