@@ -22,7 +22,7 @@ import {
   ExternalLink,
   MessageCircle,
 } from 'lucide-react';
-import WhatsappWindow from './components/WhatsappWindow';
+import WhatsappWindow, { type WhatsappWindowHandle } from './components/WhatsappWindow';
 import type {
   AttachmentFile,
   GeneratedAdResponse,
@@ -59,7 +59,9 @@ export default function App() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeWindow, setActiveWindow] = useState<'anuncio' | 'whatsapp'>('anuncio');
-  const [whatsappPrefill, setWhatsappPrefill] = useState<string | undefined>(undefined);
+  const [whatsappStatus, setWhatsappStatus] = useState<
+    'idle' | 'loading' | 'needs_confirmation' | 'ready'
+  >('idle');
 
   // Records & storage state
   const [records, setRecords] = useState<PropertyRecord[]>([]);
@@ -70,6 +72,7 @@ export default function App() {
   const [isLoadingRecords, setIsLoadingRecords] = useState(true);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const whatsappRef = useRef<WhatsappWindowHandle>(null);
 
   useEffect(() => {
     void loadRecords();
@@ -122,6 +125,17 @@ export default function App() {
 
   function removeAttachment(id: string) {
     setAttachments((prev) => prev.filter((a) => a.id !== id));
+  }
+
+  async function handleGenerateBoth() {
+    if (!rawInput.trim() && attachments.length === 0) {
+      setError('Ingresa los datos del inmueble o adjunta una ficha, PDF o imagen.');
+      return;
+    }
+    await Promise.all([
+      handleGenerate(false),
+      whatsappRef.current?.triggerInitial({ rawInput, attachments }),
+    ]);
   }
 
   async function handleGenerate(withClarifications = false) {
@@ -294,6 +308,7 @@ export default function App() {
     setResult(null);
     setError(null);
     setSaveMessage(null);
+    whatsappRef.current?.resetOutput();
   }
 
   async function handleCopy() {
@@ -411,6 +426,31 @@ export default function App() {
           >
             <MessageCircle className="h-4 w-4" />
             <span>Mensaje de WhatsApp</span>
+            {whatsappStatus === 'loading' && (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            )}
+            {whatsappStatus === 'needs_confirmation' && (
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                  activeWindow === 'whatsapp'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-amber-100 text-amber-800'
+                }`}
+              >
+                Confirmar
+              </span>
+            )}
+            {whatsappStatus === 'ready' && (
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                  activeWindow === 'whatsapp'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-emerald-100 text-emerald-800'
+                }`}
+              >
+                Listo
+              </span>
+            )}
           </button>
         </div>
       </div>
@@ -418,7 +458,14 @@ export default function App() {
       {/* Main Content */}
       <main className="flex-1 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 py-6">
         <div className={activeWindow === 'whatsapp' ? 'block' : 'hidden'}>
-          <WhatsappWindow prefillText={whatsappPrefill} />
+          <WhatsappWindow
+            ref={whatsappRef}
+            rawInput={rawInput}
+            onRawInputChange={setRawInput}
+            attachments={attachments}
+            onAttachmentsChange={setAttachments}
+            onStatusChange={setWhatsappStatus}
+          />
         </div>
 
         <div className={activeWindow === 'anuncio' ? 'block' : 'hidden'}>
@@ -547,24 +594,35 @@ export default function App() {
                 )}
               </div>
 
-              <button
-                type="button"
-                disabled={isGenerating}
-                onClick={() => void handleGenerate(false)}
-                className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#DC1C2E] px-4 py-3 text-sm font-semibold text-white hover:bg-[#b91525] disabled:opacity-60 transition shadow-sm"
-              >
-                {isGenerating ? (
-                  <>
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                    <span>Analizando y redactando...</span>
-                  </>
-                ) : (
-                  <>
-                    <Sparkles className="h-4 w-4" />
-                    <span>Redactar Anuncio</span>
-                  </>
-                )}
-              </button>
+              <div className="space-y-2">
+                <button
+                  type="button"
+                  disabled={isGenerating}
+                  onClick={() => void handleGenerateBoth()}
+                  className="w-full inline-flex items-center justify-center gap-2 rounded-xl bg-[#DC1C2E] px-4 py-3 text-sm font-semibold text-white hover:bg-[#b91525] disabled:opacity-60 transition shadow-sm"
+                >
+                  {isGenerating ? (
+                    <>
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <span>Generando Anuncio y WhatsApp...</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles className="h-4 w-4" />
+                      <span>Generar Todo (Anuncio + WhatsApp)</span>
+                    </>
+                  )}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={isGenerating}
+                  onClick={() => void handleGenerate(false)}
+                  className="w-full inline-flex items-center justify-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-medium text-slate-600 hover:bg-slate-50 disabled:opacity-60 transition"
+                >
+                  <span>Solo redactar Anuncio</span>
+                </button>
+              </div>
             </div>
           </section>
 
@@ -678,13 +736,18 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => {
-                          setWhatsappPrefill(result.plainText || rawInput);
+                          if (whatsappStatus === 'idle') {
+                            void whatsappRef.current?.triggerInitial({
+                              rawInput: rawInput || result.plainText,
+                              attachments,
+                            });
+                          }
                           setActiveWindow('whatsapp');
                         }}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100 transition"
                       >
                         <MessageCircle className="h-3.5 w-3.5" />
-                        <span>Pasar a WhatsApp</span>
+                        <span>Ver en WhatsApp</span>
                       </button>
                     </div>
 
