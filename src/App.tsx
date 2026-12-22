@@ -22,6 +22,7 @@ import {
   ExternalLink,
   MessageCircle,
   RefreshCw,
+  Compass,
 } from 'lucide-react';
 import WhatsappWindow, { type WhatsappWindowHandle } from './components/WhatsappWindow';
 import CrmSyncModal from './components/CrmSyncModal';
@@ -31,6 +32,7 @@ import type {
   AttachmentFile,
   CrmProperty,
   GeneratedAdResponse,
+  NearbyPlace,
   PropertyRecord,
   StorageInfo,
 } from './types';
@@ -49,6 +51,10 @@ export default function App() {
   const [district, setDistrict] = useState('');
   const [areaTechada, setAreaTechada] = useState('');
   const [areaLibre, setAreaLibre] = useState('');
+  const [antiguedad, setAntiguedad] = useState('');
+  const [nearbyPlaces, setNearbyPlaces] = useState<NearbyPlace[]>([]);
+  const [isLoadingNearby, setIsLoadingNearby] = useState(false);
+  const [nearbyError, setNearbyError] = useState<string | null>(null);
   const [esConstructora, setEsConstructora] = useState(false);
   const [omitirCertificadoVencido, setOmitirCertificadoVencido] = useState(false);
   const [attachments, setAttachments] = useState<AttachmentFile[]>([]);
@@ -357,12 +363,63 @@ export default function App() {
     setAttachments((prev) => prev.filter((a) => a.id !== id));
   }
 
+  async function handleLookupNearby() {
+    if (!exactAddress.trim() && !district.trim()) {
+      setNearbyError('Ingresa primero la dirección o el distrito del inmueble.');
+      return;
+    }
+    setIsLoadingNearby(true);
+    setNearbyError(null);
+    try {
+      const res = await fetch('/api/nearby', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          address: exactAddress.trim(),
+          district: district.trim(),
+        }),
+      });
+      const data = (await res.json()) as {
+        places?: NearbyPlace[];
+        error?: string;
+      };
+      if (!res.ok) {
+        throw new Error(data.error || 'No se pudo consultar el entorno en 1 km.');
+      }
+      setNearbyPlaces(data.places || []);
+      if (!data.places || data.places.length === 0) {
+        setNearbyError('No se encontraron puntos de interés registrados en 1 km.');
+      }
+    } catch (err) {
+      setNearbyError(
+        err instanceof Error ? err.message : 'Error consultando geolocalización.'
+      );
+    } finally {
+      setIsLoadingNearby(false);
+    }
+  }
+
   function buildEnrichedRawInput(): string {
+    const nearbyLines =
+      nearbyPlaces.length > 0
+        ? [
+            'ENTORNO VERIFICADO POR GEOLOCALIZACIÓN EN RADIO DE 1 KM (DISTANCIAS EN LÍNEA RECTA · FUENTE: OPENSTREETMAP):',
+            ...nearbyPlaces
+              .slice(0, 15)
+              .map(
+                (p) =>
+                  `- ${p.category}: ${p.name} (${p.distanceMeters} m en línea recta)`
+              ),
+          ].join('\n')
+        : null;
+
     const structured = [
       adId.trim() ? `ID del anuncio / Sigi: ${adId.trim()}` : null,
       district.trim() ? `Distrito: ${toTitleCase(district.trim())}` : null,
       areaTechada.trim() ? `Área techada: ${areaTechada.trim()} m²` : null,
       areaLibre.trim() ? `Área libre: ${areaLibre.trim()} m²` : null,
+      antiguedad.trim() ? `Antigüedad del inmueble: ${toTitleCase(antiguedad.trim())}` : null,
+      nearbyLines,
     ].filter(Boolean);
 
     return [...structured, rawInput.trim()].filter(Boolean).join('\n');
@@ -454,6 +511,7 @@ export default function App() {
       district: district.trim() || undefined,
       areaTechada: areaTechada.trim() || undefined,
       areaLibre: areaLibre.trim() || undefined,
+      antiguedad: antiguedad.trim() || undefined,
       adId: adId.trim() || undefined,
       ownerName: ownerName.trim() || undefined,
       esConstructora,
@@ -533,6 +591,7 @@ export default function App() {
     setDistrict(record.district ? toTitleCase(record.district) : '');
     setAreaTechada(record.areaTechada || '');
     setAreaLibre(record.areaLibre || '');
+    setAntiguedad(record.antiguedad ? toTitleCase(record.antiguedad) : '');
     setAdId(record.adId || '');
     setOwnerName(record.ownerName ? toTitleCase(record.ownerName) : '');
     setEsConstructora(record.esConstructora);
@@ -563,6 +622,9 @@ export default function App() {
     setDistrict('');
     setAreaTechada('');
     setAreaLibre('');
+    setAntiguedad('');
+    setNearbyPlaces([]);
+    setNearbyError(null);
     setLinkedCrmProperty(null);
     setAutoMatchedNotice(null);
     setCrmSyncMessage(null);
@@ -858,7 +920,7 @@ export default function App() {
                 </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">
                     Área techada (m²)
@@ -884,23 +946,79 @@ export default function App() {
                     className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
                   />
                 </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Antigüedad
+                  </label>
+                  <input
+                    type="text"
+                    value={antiguedad}
+                    onChange={(e) => setAntiguedad(toTitleCase(e.target.value))}
+                    onBlur={() => {
+                      if (antiguedad.trim()) setAntiguedad(toTitleCase(antiguedad.trim()));
+                    }}
+                    placeholder="Ej: 8 Años / Estreno"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  />
+                </div>
               </div>
 
-              <div>
-                <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600 mb-1">
+              <div className="space-y-2">
+                <label className="flex items-center gap-1.5 text-xs font-medium text-slate-600">
                   <MapPin className="h-3.5 w-3.5 text-slate-400" />
-                  <span>Dirección del inmueble (para referencias y vínculo con Suite; excluida del anuncio)</span>
+                  <span>Dirección del inmueble (referencias 1 km y vínculo Suite; excluida del anuncio)</span>
                 </label>
-                <input
-                  type="text"
-                  value={exactAddress}
-                  onChange={(e) => setExactAddress(toTitleCase(e.target.value))}
-                  onBlur={() => {
-                    if (exactAddress.trim()) setExactAddress(toTitleCase(exactAddress.trim()));
-                  }}
-                  placeholder="Ej: Av. Pardo Y Aliaga 640"
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/10 transition"
-                />
+                <div className="flex gap-2">
+                  <input
+                    type="text"
+                    value={exactAddress}
+                    onChange={(e) => setExactAddress(toTitleCase(e.target.value))}
+                    onBlur={() => {
+                      if (exactAddress.trim()) setExactAddress(toTitleCase(exactAddress.trim()));
+                    }}
+                    placeholder="Ej: Av. Pardo Y Aliaga 640"
+                    className="flex-1 rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#0B1F3A]/10 transition"
+                  />
+                  <button
+                    type="button"
+                    disabled={isLoadingNearby}
+                    onClick={() => void handleLookupNearby()}
+                    className="shrink-0 inline-flex items-center gap-1.5 rounded-xl border border-blue-200 bg-blue-50 px-3 py-2 text-xs font-semibold text-blue-800 hover:bg-blue-100 disabled:opacity-60 transition"
+                    title="Consultar colegios, clínicas, universidades, supermercados y parques en 1 km"
+                  >
+                    {isLoadingNearby ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Compass className="h-3.5 w-3.5" />
+                    )}
+                    <span>Radio 1 km</span>
+                  </button>
+                </div>
+
+                {nearbyError && (
+                  <p className="text-[11px] text-amber-700">{nearbyError}</p>
+                )}
+
+                {nearbyPlaces.length > 0 && (
+                  <div className="rounded-xl border border-blue-100 bg-blue-50/50 p-3 space-y-1.5">
+                    <p className="text-[11px] font-bold text-blue-900">
+                      Entorno verificado en radio de 1 km ({nearbyPlaces.length} lugares · línea recta):
+                    </p>
+                    <div className="max-h-36 overflow-y-auto space-y-1 text-[11px] text-slate-700">
+                      {nearbyPlaces.map((p, idx) => (
+                        <div key={idx} className="flex items-center justify-between gap-2">
+                          <span className="truncate">
+                            <strong className="text-slate-800">{p.category}:</strong> {p.name}
+                          </span>
+                          <span className="shrink-0 font-medium text-blue-700">
+                            {p.distanceMeters} m
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div>

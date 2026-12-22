@@ -56,12 +56,19 @@ export interface PropertyRecord {
   district?: string;
   areaTechada?: string;
   areaLibre?: string;
+  antiguedad?: string;
   adId?: string;
   ownerName?: string;
   esConstructora: boolean;
   omitirCertificadoVencido: boolean;
   repoPath?: string;
   sha?: string;
+}
+
+export interface NearbyPlace {
+  name: string;
+  category: string;
+  distanceMeters: number;
 }
 
 export interface StorageInfo {
