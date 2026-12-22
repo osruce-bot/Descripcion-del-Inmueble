@@ -25,6 +25,7 @@ import {
   LogOut,
 } from 'lucide-react';
 import LoginScreen from './components/LoginScreen';
+import RecordDetailModal from './components/RecordDetailModal';
 import WhatsappWindow, { type WhatsappWindowHandle } from './components/WhatsappWindow';
 import CrmSyncModal from './components/CrmSyncModal';
 import DistrictAutocomplete from './components/DistrictAutocomplete';
@@ -96,6 +97,7 @@ export default function App() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeWindow, setActiveWindow] = useState<'anuncio' | 'whatsapp' | 'historial'>('anuncio');
+  const [viewingRecord, setViewingRecord] = useState<PropertyRecord | null>(null);
   const [isEditingAd, setIsEditingAd] = useState(false);
   const [whatsappStatus, setWhatsappStatus] = useState<
     'idle' | 'loading' | 'needs_confirmation' | 'ready'
@@ -1165,8 +1167,8 @@ export default function App() {
                       return (
                         <tr
                           key={rec.id}
-                          onClick={() => handleLoadRecord(rec)}
-                          title="Haz clic para ver los detalles de este inmueble"
+                          onClick={() => setViewingRecord(rec)}
+                          title="Haz clic para ver y copiar los detalles sin editar"
                           className={`cursor-pointer transition hover:bg-blue-50/60 ${
                             activeRecordId === rec.id ? 'bg-blue-50/70' : ''
                           }`}
@@ -1238,7 +1240,10 @@ export default function App() {
                             <div className="inline-flex items-center gap-1.5">
                               <button
                                 type="button"
-                                onClick={() => handleLoadRecord(rec)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  handleLoadRecord(rec);
+                                }}
                                 className="inline-flex items-center gap-1 rounded-lg bg-[#0B1F3A] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#132f57] transition"
                               >
                                 <Pencil className="h-3 w-3" />
@@ -2192,6 +2197,12 @@ export default function App() {
         </div>
         </div>
       </main>
+
+      <RecordDetailModal
+        record={viewingRecord}
+        onClose={() => setViewingRecord(null)}
+        onEdit={handleLoadRecord}
+      />
 
       <CrmSyncModal
         isOpen={isCrmModalOpen}
