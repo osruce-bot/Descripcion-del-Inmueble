@@ -51,9 +51,26 @@ export default function App() {
   const [exactAddress, setExactAddress] = useState('');
   const [ownerName, setOwnerName] = useState('');
   const [district, setDistrict] = useState('');
+  const [operacion, setOperacion] = useState('');
+  const [tipoInmueble, setTipoInmueble] = useState('');
+  const [moneda, setMoneda] = useState<'USD' | 'PEN'>('USD');
+  const [precio, setPrecio] = useState('');
+  const [areaTotal, setAreaTotal] = useState('');
   const [areaTechada, setAreaTechada] = useState('');
   const [areaLibre, setAreaLibre] = useState('');
   const [antiguedad, setAntiguedad] = useState('');
+  const [habitaciones, setHabitaciones] = useState('');
+  const [banos, setBanos] = useState('');
+  const [cocheras, setCocheras] = useState('');
+  const [depositos, setDepositos] = useState('');
+  const [piso, setPiso] = useState('');
+  const [ascensores, setAscensores] = useState('');
+  const [tieneAreasComunes, setTieneAreasComunes] = useState('');
+  const [areasComunesDetalle, setAreasComunesDetalle] = useState('');
+  const [estadoAmoblado, setEstadoAmoblado] = useState('');
+  const [amobladoDetalle, setAmobladoDetalle] = useState('');
+  const [cuartoBanoServicio, setCuartoBanoServicio] = useState('');
+  const [mascotas, setMascotas] = useState('');
   const [nearbyPlaces, setNearbyPlaces] = useState<NearbyPlace[]>([]);
   const [isLoadingNearby, setIsLoadingNearby] = useState(false);
   const [nearbyError, setNearbyError] = useState<string | null>(null);
@@ -122,6 +139,14 @@ export default function App() {
     }
   }
 
+  // Sync precio/moneda to WhatsApp window automatically
+  useEffect(() => {
+    const formatted = precio.trim()
+      ? `${moneda === 'PEN' ? 'S/' : 'USD'} ${precio.trim()}`
+      : '';
+    whatsappRef.current?.applyCrmData({ priceInfo: formatted });
+  }, [moneda, precio]);
+
   // Auto-detect Suite/CRM ID when address, owner, or district matches a Suite record
   useEffect(() => {
     if (linkedCrmProperty || adId.trim() || crmProperties.length === 0) return;
@@ -178,29 +203,32 @@ export default function App() {
     setError(null);
 
     setAdId(prop.systemId || prop.id);
+    setOperacion(prop.operationType ? toTitleCase(prop.operationType) : '');
+    setTipoInmueble(prop.propertyType ? toTitleCase(prop.propertyType) : '');
+    setMoneda(prop.currency === 'PEN' ? 'PEN' : 'USD');
+    setPrecio(prop.price ? String(prop.price) : '');
     setDistrict(prop.district ? toTitleCase(prop.district) : '');
     setExactAddress(
       prop.address ? toTitleCase(prop.address) : ''
     );
     setOwnerName(prop.ownerName ? toTitleCase(prop.ownerName) : '');
+    setAreaTotal(prop.sqft ? String(prop.sqft) : '');
     setAreaTechada(prop.sqft ? String(prop.sqft) : '');
+    setHabitaciones(prop.beds ? String(prop.beds) : '');
+    setBanos(prop.baths ? String(prop.baths) : '');
+    setCocheras(
+      prop.parkingSpots !== undefined && prop.parkingSpots !== null
+        ? String(prop.parkingSpots)
+        : ''
+    );
+    setDepositos(
+      prop.deposits !== undefined && prop.deposits !== null
+        ? String(prop.deposits)
+        : ''
+    );
     setAntiguedad(prop.anioConstruccion || '');
 
-    const fichaLines = [
-      prop.systemId ? `ID Sigi / Sistema: ${prop.systemId}` : null,
-      `Operación: ${prop.operationType}`,
-      `Tipo de inmueble: ${prop.propertyType}`,
-      prop.title ? `Título / Referencia: ${prop.title}` : null,
-      prop.district ? `Distrito: ${toTitleCase(prop.district)}${prop.province ? `, ${toTitleCase(prop.province)}` : ''}` : null,
-      prop.sqft ? `Área total / techada: ${prop.sqft} m²` : null,
-      prop.beds ? `Habitaciones / Dormitorios: ${prop.beds}` : null,
-      prop.baths ? `Baños: ${prop.baths}` : null,
-      prop.parkingSpots ? `Estacionamientos / Cocheras: ${prop.parkingSpots}` : null,
-      prop.deposits ? `Depósitos: ${prop.deposits}` : null,
-      prop.notes ? `Notas / Detalles adicionales:\n${prop.notes}` : null,
-    ].filter(Boolean);
-
-    setRawInput(fichaLines.join('\n'));
+    setRawInput(prop.notes ? prop.notes : '');
 
     const formattedPrice = prop.price
       ? `${prop.currency === 'PEN' ? 'S/' : 'USD'} ${prop.price.toLocaleString()}`
@@ -420,14 +448,44 @@ export default function App() {
         : null;
 
     const antiguedadCalc = calculateAntiguedad(antiguedad);
+    const formattedPrice = precio.trim()
+      ? `${moneda === 'PEN' ? 'S/' : 'USD'} ${precio.trim()}`
+      : null;
+
     const structured = [
       adId.trim() ? `ID del anuncio / Sigi: ${adId.trim()}` : null,
+      operacion.trim() ? `Tipo de operación: ${operacion.trim()}` : null,
+      tipoInmueble.trim() ? `Tipo de inmueble: ${tipoInmueble.trim()}` : null,
+      formattedPrice ? `Precio: ${formattedPrice}` : null,
       district.trim() ? `Distrito: ${toTitleCase(district.trim())}` : null,
+      areaTotal.trim() ? `Área total: ${areaTotal.trim()} m²` : null,
       areaTechada.trim() ? `Área techada: ${areaTechada.trim()} m²` : null,
       areaLibre.trim() ? `Área libre: ${areaLibre.trim()} m²` : null,
       antiguedadCalc.label
         ? `Antigüedad calculada al ${new Date().getFullYear()}: ${antiguedadCalc.label}`
         : null,
+      habitaciones.trim() ? `Habitaciones: ${habitaciones.trim()}` : null,
+      banos.trim() ? `Baños: ${banos.trim()}` : null,
+      cocheras.trim() ? `Cocheras: ${cocheras.trim()}` : null,
+      depositos.trim() ? `Depósitos: ${depositos.trim()}` : null,
+      piso.trim() ? `Piso en que se encuentra: ${piso.trim()}` : null,
+      ascensores.trim() ? `Cantidad de ascensores: ${ascensores.trim()}` : null,
+      tieneAreasComunes
+        ? `Áreas comunes: ${tieneAreasComunes}${
+            tieneAreasComunes === 'Sí' && areasComunesDetalle.trim()
+              ? ` (${areasComunesDetalle.trim()})`
+              : ''
+          }`
+        : null,
+      estadoAmoblado
+        ? `Amoblado: ${estadoAmoblado}${
+            estadoAmoblado !== 'Sin amoblar' && amobladoDetalle.trim()
+              ? ` (Incluye: ${amobladoDetalle.trim()})`
+              : ''
+          }`
+        : null,
+      cuartoBanoServicio ? `Cuarto y baño de servicio: ${cuartoBanoServicio}` : null,
+      mascotas ? `Se aceptan mascotas: ${mascotas}` : null,
       nearbyLines,
     ].filter(Boolean);
 
@@ -519,10 +577,27 @@ export default function App() {
       rawInput,
       exactAddress: exactAddress.trim() || undefined,
       district: district.trim() || undefined,
+      areaTotal: areaTotal.trim() || undefined,
       areaTechada: areaTechada.trim() || undefined,
       areaLibre: areaLibre.trim() || undefined,
       anioConstruccion: antiguedad.trim() || undefined,
       antiguedad: calculateAntiguedad(antiguedad).label || undefined,
+      operacion: operacion.trim() || undefined,
+      tipoInmueble: tipoInmueble.trim() || undefined,
+      moneda,
+      precio: precio.trim() || undefined,
+      habitaciones: habitaciones.trim() || undefined,
+      banos: banos.trim() || undefined,
+      cocheras: cocheras.trim() || undefined,
+      depositos: depositos.trim() || undefined,
+      tieneAreasComunes: tieneAreasComunes || undefined,
+      areasComunesDetalle: areasComunesDetalle.trim() || undefined,
+      ascensores: ascensores.trim() || undefined,
+      estadoAmoblado: estadoAmoblado || undefined,
+      amobladoDetalle: amobladoDetalle.trim() || undefined,
+      cuartoBanoServicio: cuartoBanoServicio || undefined,
+      piso: piso.trim() || undefined,
+      mascotas: mascotas || undefined,
       adId: adId.trim() || undefined,
       ownerName: ownerName.trim() || undefined,
       whatsappMessage: waData?.whatsappMessage || undefined,
@@ -601,9 +676,26 @@ export default function App() {
     setRawInput(record.rawInput);
     setExactAddress(record.exactAddress ? toTitleCase(record.exactAddress) : '');
     setDistrict(record.district ? toTitleCase(record.district) : '');
+    setAreaTotal(record.areaTotal || '');
     setAreaTechada(record.areaTechada || '');
     setAreaLibre(record.areaLibre || '');
     setAntiguedad(record.anioConstruccion || (record.antiguedad ? toTitleCase(record.antiguedad) : ''));
+    setOperacion(record.operacion || record.metadata?.operacion || '');
+    setTipoInmueble(record.tipoInmueble || record.metadata?.tipoInmueble || '');
+    setMoneda(record.moneda === 'PEN' ? 'PEN' : 'USD');
+    setPrecio(record.precio || '');
+    setHabitaciones(record.habitaciones || record.metadata?.habitaciones || '');
+    setBanos(record.banos || record.metadata?.banos || '');
+    setCocheras(record.cocheras || record.metadata?.cocheras || '');
+    setDepositos(record.depositos || record.metadata?.depositos || '');
+    setTieneAreasComunes(record.tieneAreasComunes || '');
+    setAreasComunesDetalle(record.areasComunesDetalle || '');
+    setAscensores(record.ascensores || '');
+    setEstadoAmoblado(record.estadoAmoblado || '');
+    setAmobladoDetalle(record.amobladoDetalle || '');
+    setCuartoBanoServicio(record.cuartoBanoServicio || '');
+    setPiso(record.piso || '');
+    setMascotas(record.mascotas || '');
     setAdId(record.adId || '');
     setOwnerName(record.ownerName ? toTitleCase(record.ownerName) : '');
     setEsConstructora(record.esConstructora);
@@ -654,9 +746,26 @@ export default function App() {
     setExactAddress('');
     setOwnerName('');
     setDistrict('');
+    setAreaTotal('');
     setAreaTechada('');
     setAreaLibre('');
     setAntiguedad('');
+    setOperacion('');
+    setTipoInmueble('');
+    setMoneda('USD');
+    setPrecio('');
+    setHabitaciones('');
+    setBanos('');
+    setCocheras('');
+    setDepositos('');
+    setTieneAreasComunes('');
+    setAreasComunesDetalle('');
+    setAscensores('');
+    setEstadoAmoblado('');
+    setAmobladoDetalle('');
+    setCuartoBanoServicio('');
+    setPiso('');
+    setMascotas('');
     setNearbyPlaces([]);
     setNearbyError(null);
     setLinkedCrmProperty(null);
@@ -1099,16 +1208,16 @@ export default function App() {
               </div>
 
               {/* Structured Property Data */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">
-                    ID del anuncio (auto desde Suite si coincide)
+                    ID del anuncio
                   </label>
                   <input
                     type="text"
                     value={adId}
                     onChange={(e) => setAdId(e.target.value)}
-                    placeholder="Ej: PROP-1049 (opcional)"
+                    placeholder="Ej: PROP-1049"
                     className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
                   />
                   {autoMatchedNotice && (
@@ -1120,6 +1229,39 @@ export default function App() {
 
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Tipo de operación
+                  </label>
+                  <select
+                    value={operacion}
+                    onChange={(e) => setOperacion(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  >
+                    <option value="">Seleccionar...</option>
+                    <option value="Venta">Venta</option>
+                    <option value="Alquiler">Alquiler</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Tipo de inmueble
+                  </label>
+                  <input
+                    type="text"
+                    value={tipoInmueble}
+                    onChange={(e) => setTipoInmueble(toTitleCase(e.target.value))}
+                    onBlur={() => {
+                      if (tipoInmueble.trim()) setTipoInmueble(toTitleCase(tipoInmueble.trim()));
+                    }}
+                    placeholder="Ej: Departamento, Casa, Terreno"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="sm:col-span-2">
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
                     Distrito (Lima, Callao y Provincias)
                   </label>
                   <DistrictAutocomplete
@@ -1127,9 +1269,45 @@ export default function App() {
                     onChange={setDistrict}
                   />
                 </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Precio ({moneda === 'PEN' ? 'S/' : 'USD'})
+                  </label>
+                  <div className="flex gap-1.5">
+                    <select
+                      value={moneda}
+                      onChange={(e) => setMoneda(e.target.value as 'USD' | 'PEN')}
+                      className="rounded-xl border border-slate-200 bg-slate-50/50 px-2 py-2 text-xs font-semibold text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                    >
+                      <option value="USD">USD</option>
+                      <option value="PEN">S/</option>
+                    </select>
+                    <input
+                      type="text"
+                      value={precio}
+                      onChange={(e) => setPrecio(e.target.value)}
+                      placeholder="Ej: 1,650"
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Área total (m²)
+                  </label>
+                  <input
+                    type="text"
+                    value={areaTotal}
+                    onChange={(e) => setAreaTotal(e.target.value)}
+                    placeholder="Ej: 180"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  />
+                </div>
+
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">
                     Área techada (m²)
@@ -1158,7 +1336,7 @@ export default function App() {
 
                 <div>
                   <label className="block text-xs font-medium text-slate-600 mb-1">
-                    Año de construcción
+                    Año construcción
                   </label>
                   <input
                     type="text"
@@ -1167,15 +1345,185 @@ export default function App() {
                     onBlur={() => {
                       if (antiguedad.trim()) setAntiguedad(toTitleCase(antiguedad.trim()));
                     }}
-                    placeholder="Ej: 2018 o Estreno"
+                    placeholder="Ej: 2018"
                     className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
                   />
                   {antiguedad.trim() && calculateAntiguedad(antiguedad).years !== null && (
-                    <p className="mt-1 text-[11px] font-medium text-blue-700">
-                      {calculateAntiguedad(antiguedad).label} al {new Date().getFullYear()}
+                    <p className="mt-1 text-[10px] font-medium text-blue-700">
+                      {calculateAntiguedad(antiguedad).label}
                     </p>
                   )}
                 </div>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-6 gap-2.5">
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Habitaciones
+                  </label>
+                  <input
+                    type="text"
+                    value={habitaciones}
+                    onChange={(e) => setHabitaciones(e.target.value)}
+                    placeholder="Ej: 3"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Baños
+                  </label>
+                  <input
+                    type="text"
+                    value={banos}
+                    onChange={(e) => setBanos(e.target.value)}
+                    placeholder="Ej: 2.5"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Cocheras
+                  </label>
+                  <input
+                    type="text"
+                    value={cocheras}
+                    onChange={(e) => setCocheras(e.target.value)}
+                    placeholder="Ej: 2"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Depósitos
+                  </label>
+                  <input
+                    type="text"
+                    value={depositos}
+                    onChange={(e) => setDepositos(e.target.value)}
+                    placeholder="Ej: 1"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Piso
+                  </label>
+                  <input
+                    type="text"
+                    value={piso}
+                    onChange={(e) => setPiso(e.target.value)}
+                    placeholder="Ej: 5"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                    Ascensores
+                  </label>
+                  <input
+                    type="text"
+                    value={ascensores}
+                    onChange={(e) => setAscensores(e.target.value)}
+                    placeholder="Ej: 2"
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Cuarto y baño de servicio
+                  </label>
+                  <select
+                    value={cuartoBanoServicio}
+                    onChange={(e) => setCuartoBanoServicio(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  >
+                    <option value="">No especificado</option>
+                    <option value="Sí">Sí</option>
+                    <option value="No">No</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    ¿Se aceptan mascotas?
+                  </label>
+                  <select
+                    value={mascotas}
+                    onChange={(e) => setMascotas(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  >
+                    <option value="">No especificado</option>
+                    <option value="Sí">Sí</option>
+                    <option value="No">No</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    ¿Tiene áreas comunes?
+                  </label>
+                  <select
+                    value={tieneAreasComunes}
+                    onChange={(e) => setTieneAreasComunes(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  >
+                    <option value="">No especificado</option>
+                    <option value="Sí">Sí</option>
+                    <option value="No">No</option>
+                  </select>
+                </div>
+              </div>
+
+              {tieneAreasComunes === 'Sí' && (
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Especificar áreas comunes
+                  </label>
+                  <input
+                    type="text"
+                    value={areasComunesDetalle}
+                    onChange={(e) => setAreasComunesDetalle(e.target.value)}
+                    placeholder="Ej: Piscina, gimnasio, zona de parrillas, sum, juegos para niños..."
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  />
+                </div>
+              )}
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-medium text-slate-600 mb-1">
+                    Amoblado
+                  </label>
+                  <select
+                    value={estadoAmoblado}
+                    onChange={(e) => setEstadoAmoblado(e.target.value)}
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  >
+                    <option value="">No especificado</option>
+                    <option value="Amoblado">Amoblado</option>
+                    <option value="Semi-amoblado">Semi-amoblado</option>
+                    <option value="Sin amoblar">Sin amoblar</option>
+                  </select>
+                </div>
+
+                {estadoAmoblado && estadoAmoblado !== 'Sin amoblar' && (
+                  <div className="sm:col-span-2">
+                    <label className="block text-xs font-medium text-slate-600 mb-1">
+                      ¿Qué contiene el amoblado?
+                    </label>
+                    <input
+                      type="text"
+                      value={amobladoDetalle}
+                      onChange={(e) => setAmobladoDetalle(e.target.value)}
+                      placeholder="Ej: Juego de sala, comedor, camas, línea blanca completa, TV..."
+                      className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                    />
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
