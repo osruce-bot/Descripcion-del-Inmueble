@@ -1129,8 +1129,10 @@ export default function App() {
                       return (
                         <tr
                           key={rec.id}
-                          className={`transition hover:bg-slate-50/80 ${
-                            activeRecordId === rec.id ? 'bg-blue-50/40' : ''
+                          onClick={() => handleLoadRecord(rec)}
+                          title="Haz clic para ver los detalles de este inmueble"
+                          className={`cursor-pointer transition hover:bg-blue-50/60 ${
+                            activeRecordId === rec.id ? 'bg-blue-50/70' : ''
                           }`}
                         >
                           <td className="px-3 py-3 whitespace-nowrap font-mono font-semibold text-[#0B1F3A]">
@@ -1208,7 +1210,10 @@ export default function App() {
                               </button>
                               <button
                                 type="button"
-                                onClick={() => void handleDeleteRecord(rec)}
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  void handleDeleteRecord(rec);
+                                }}
                                 className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-100 transition"
                               >
                                 <Trash2 className="h-3 w-3" />
