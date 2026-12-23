@@ -3,7 +3,6 @@ import {
   Building2,
   Check,
   Copy,
-  Download,
   FileText,
   HardHat,
   History,
@@ -42,8 +41,6 @@ import type {
   StorageInfo,
 } from './types';
 import { processUploadedFile } from './utils/fileReader';
-import { exportAdToDocx } from './utils/exportDocx';
-import { exportAdToPdf } from './utils/exportPdf';
 
 const LOCAL_STORAGE_KEY = 'descripcion_inmueble_records_v1';
 
@@ -2109,52 +2106,9 @@ export default function App() {
                         ) : (
                           <>
                             <Copy className="h-3.5 w-3.5" />
-                            <span>Copiar texto</span>
+                            <span>Copiar Anuncio</span>
                           </>
                         )}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => void exportAdToDocx(result.title!, result.sections!)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
-                      >
-                        <Download className="h-3.5 w-3.5 text-blue-600" />
-                        <span>Word (.docx)</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => exportAdToPdf(result.title!, result.sections!)}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 transition"
-                      >
-                        <Download className="h-3.5 w-3.5 text-red-600" />
-                        <span>PDF Justificado</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => {
-                          syncCurrentPropertyToMetaAds();
-                          setActiveWindow('meta');
-                        }}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100 transition"
-                      >
-                        <Megaphone className="h-3.5 w-3.5" />
-                        <span>Lanzar en Meta Ads</span>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setIsEditingAd((prev) => !prev)}
-                        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
-                          isEditingAd
-                            ? 'border-amber-300 bg-amber-50 text-amber-800'
-                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
-                        }`}
-                      >
-                        <Pencil className="h-3.5 w-3.5" />
-                        <span>{isEditingAd ? 'Ver vista previa' : 'Editar texto'}</span>
                       </button>
 
                       <button
@@ -2171,11 +2125,36 @@ export default function App() {
                         className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100 transition"
                       >
                         <MessageCircle className="h-3.5 w-3.5" />
-                        <span>Ver en WhatsApp</span>
+                        <span>Respuesta Rápida WhatsApp</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          syncCurrentPropertyToMetaAds();
+                          setActiveWindow('meta');
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100 transition"
+                      >
+                        <Megaphone className="h-3.5 w-3.5" />
+                        <span>Lanzar en Meta ADS</span>
                       </button>
                     </div>
 
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setIsEditingAd((prev) => !prev)}
+                        className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-medium transition ${
+                          isEditingAd
+                            ? 'border-amber-300 bg-amber-50 text-amber-800'
+                            : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                        }`}
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        <span>{isEditingAd ? 'Ver vista previa' : 'Editar texto'}</span>
+                      </button>
+
                       <button
                         type="button"
                         disabled={isSyncingCrm}
