@@ -125,7 +125,7 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
     const [isGenerating, setIsGenerating] = useState(false);
     const [regenKey, setRegenKey] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
-    const [copiedKey, setCopiedKey] = useState<string | null>(null);
+    const [copiedKeys, setCopiedKeys] = useState<string[]>([]);
 
     const [primaryTexts, setPrimaryTexts] = useState<string[]>([]);
     const [headlines, setHeadlines] = useState<string[]>([]);
@@ -268,6 +268,7 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
         setHeadlines(data.headlines || []);
         setDescriptions(data.descriptions || []);
         setRecommendedCTA(data.recommendedCTA || 'Enviar mensaje de WhatsApp');
+        setCopiedKeys([]);
         onStatusChange?.('ready');
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Error generando campaña.');
@@ -318,6 +319,7 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
         } else {
           setDescriptions((prev) => prev.map((v, i) => (i === index ? data.value! : v)));
         }
+        setCopiedKeys((prev) => prev.filter((k) => k !== key));
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Error regenerando alternativa.');
       } finally {
@@ -327,8 +329,7 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
 
     async function copyWithBadge(text: string, key: string) {
       await navigator.clipboard.writeText(text);
-      setCopiedKey(key);
-      setTimeout(() => setCopiedKey(null), 1800);
+      setCopiedKeys((prev) => (prev.includes(key) ? prev : [...prev, key]));
     }
 
     function handleCopyAll() {
@@ -380,6 +381,7 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
       setRecommendedCTA('');
       setSaveNotice(null);
       setError(null);
+      setCopiedKeys([]);
       onStatusChange?.('idle');
     }
 
@@ -596,13 +598,13 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
                       onClick={handleCopyAll}
                       className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1F3A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#132f57]"
                     >
-                      {copiedKey === 'all' ? (
+                      {copiedKeys.includes('all') ? (
                         <Check className="h-3.5 w-3.5 text-emerald-400" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
                       )}
                       <span>
-                        {copiedKey === 'all'
+                        {copiedKeys.includes('all')
                           ? 'Campaña copiada'
                           : 'Copiar toda la campaña'}
                       </span>
@@ -657,12 +659,14 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
                       }
                       className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                     >
-                      {copiedKey === 'sec-primary' ? (
+                      {copiedKeys.includes('sec-primary') ? (
                         <Check className="h-3.5 w-3.5 text-emerald-600" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
                       )}
-                      <span>Copiar sección</span>
+                      <span>
+                        {copiedKeys.includes('sec-primary') ? 'Sección copiada' : 'Copiar sección'}
+                      </span>
                     </button>
                   </div>
 
@@ -681,14 +685,18 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
                             <button
                               type="button"
                               onClick={() => void copyWithBadge(text, key)}
-                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                              className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${
+                                copiedKeys.includes(key)
+                                  ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                                  : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                              }`}
                             >
-                              {copiedKey === key ? (
+                              {copiedKeys.includes(key) ? (
                                 <Check className="h-3 w-3 text-emerald-600" />
                               ) : (
                                 <Copy className="h-3 w-3" />
                               )}
-                              <span>{copiedKey === key ? 'Copiado' : 'Copiar'}</span>
+                              <span>{copiedKeys.includes(key) ? 'Copiado' : 'Copiar'}</span>
                             </button>
                             <button
                               type="button"
@@ -734,12 +742,14 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
                       }
                       className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                     >
-                      {copiedKey === 'sec-headlines' ? (
+                      {copiedKeys.includes('sec-headlines') ? (
                         <Check className="h-3.5 w-3.5 text-emerald-600" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
                       )}
-                      <span>Copiar sección</span>
+                      <span>
+                        {copiedKeys.includes('sec-headlines') ? 'Sección copiada' : 'Copiar sección'}
+                      </span>
                     </button>
                   </div>
 
@@ -770,14 +780,18 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
                         <button
                           type="button"
                           onClick={() => void copyWithBadge(title, key)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${
+                            copiedKeys.includes(key)
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                          }`}
                         >
-                          {copiedKey === key ? (
+                          {copiedKeys.includes(key) ? (
                             <Check className="h-3 w-3 text-emerald-600" />
                           ) : (
                             <Copy className="h-3 w-3" />
                           )}
-                          <span>{copiedKey === key ? 'Copiado' : 'Copiar'}</span>
+                          <span>{copiedKeys.includes(key) ? 'Copiado' : 'Copiar'}</span>
                         </button>
                         <button
                           type="button"
@@ -811,12 +825,14 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
                       }
                       className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-50"
                     >
-                      {copiedKey === 'sec-desc' ? (
+                      {copiedKeys.includes('sec-desc') ? (
                         <Check className="h-3.5 w-3.5 text-emerald-600" />
                       ) : (
                         <Copy className="h-3.5 w-3.5" />
                       )}
-                      <span>Copiar sección</span>
+                      <span>
+                        {copiedKeys.includes('sec-desc') ? 'Sección copiada' : 'Copiar sección'}
+                      </span>
                     </button>
                   </div>
 
@@ -847,14 +863,18 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
                         <button
                           type="button"
                           onClick={() => void copyWithBadge(desc, key)}
-                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                          className={`inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold transition ${
+                            copiedKeys.includes(key)
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                          }`}
                         >
-                          {copiedKey === key ? (
+                          {copiedKeys.includes(key) ? (
                             <Check className="h-3 w-3 text-emerald-600" />
                           ) : (
                             <Copy className="h-3 w-3" />
                           )}
-                          <span>{copiedKey === key ? 'Copiado' : 'Copiar'}</span>
+                          <span>{copiedKeys.includes(key) ? 'Copiado' : 'Copiar'}</span>
                         </button>
                         <button
                           type="button"
