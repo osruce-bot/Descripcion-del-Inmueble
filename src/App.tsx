@@ -28,7 +28,7 @@ import {
 import LoginScreen from './components/LoginScreen';
 import RecordDetailModal from './components/RecordDetailModal';
 import WhatsappWindow, { type WhatsappWindowHandle } from './components/WhatsappWindow';
-import MetaAdsWindow, { type MetaAdsWindowHandle } from './components/MetaAdsWindow';
+import MetaAdsWindow, { type MetaAdsData, type MetaAdsWindowHandle } from './components/MetaAdsWindow';
 import CrmSyncModal from './components/CrmSyncModal';
 import DistrictAutocomplete from './components/DistrictAutocomplete';
 import { normalizeForSearch, toTitleCase } from './data/limaDistricts';
@@ -128,7 +128,6 @@ export default function App() {
   const metaAdsRef = useRef<MetaAdsWindowHandle>(null);
 
   function syncCurrentPropertyToMetaAds() {
-    const waData = whatsappRef.current?.getExportData();
     const areaParts = [
       areaTotal.trim() ? `Total: ${areaTotal.trim()} m²` : null,
       areaTechada.trim() ? `Techada: ${areaTechada.trim()} m²` : null,
@@ -145,9 +144,12 @@ export default function App() {
         : null,
     ].filter(Boolean);
 
+    const metaData = metaAdsRef.current?.getMetaAdsData();
     metaAdsRef.current?.loadFromAppProperty({
-      url: waData?.listingUrl || '',
+      recordId: activeRecordId,
       rawDescription: result?.plainText || buildEnrichedRawInput(),
+      existingMetaAds:
+        records.find((r) => r.id === activeRecordId)?.metaAds || metaData,
       summary: {
         codigo: adId.trim() || result?.metadata?.operacion ? adId.trim() : '',
         tipoInmueble: tipoInmueble.trim() || result?.metadata?.tipoInmueble || '',
@@ -168,6 +170,37 @@ export default function App() {
         condiciones: condParts.join(' · '),
       },
     });
+  }
+
+  async function handleSaveMetaAdsToRecord(
+    targetRecordId: string | null,
+    metaAdsData: MetaAdsData
+  ) {
+    const recId = targetRecordId || activeRecordId;
+    const existing = records.find((r) => r.id === recId);
+    if (!existing) {
+      throw new Error(
+        'Primero guarda el inmueble en el Historial de Registros para poder adjuntar su campaña Meta Ads.'
+      );
+    }
+    const updatedRecord: PropertyRecord = {
+      ...existing,
+      updatedAt: new Date().toISOString(),
+      metaAds: metaAdsData,
+    };
+    const res = await fetch('/api/records', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(updatedRecord),
+    });
+    const data = (await res.json()) as { record?: PropertyRecord; error?: string };
+    if (!res.ok) {
+      throw new Error(data.error || 'No se pudo guardar en el registro.');
+    }
+    const saved = data.record || updatedRecord;
+    const nextList = [saved, ...records.filter((r) => r.id !== saved.id)];
+    setRecords(nextList);
+    localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(nextList));
   }
 
   useEffect(() => {
@@ -741,6 +774,7 @@ export default function App() {
       whatsappMessage: waData?.whatsappMessage || undefined,
       suiteLinked: Boolean(linkedCrmProperty || existingRecord?.suiteLinked),
       suitePropertyId: linkedCrmProperty?.id || existingRecord?.suitePropertyId,
+      metaAds: metaAdsRef.current?.getMetaAdsData() || existingRecord?.metaAds,
       esConstructora,
       omitirCertificadoVencido,
       repoPath: existingRecord?.repoPath || activeRepoPath,
@@ -1354,7 +1388,12 @@ export default function App() {
         </div>
 
         <div className={activeWindow === 'meta' ? 'block' : 'hidden'}>
-          <MetaAdsWindow ref={metaAdsRef} records={records} onStatusChange={setMetaAdsStatus} />
+          <MetaAdsWindow
+            ref={metaAdsRef}
+            records={records}
+            onSaveToRecord={handleSaveMetaAdsToRecord}
+            onStatusChange={setMetaAdsStatus}
+          />
         </div>
 
         <div className={activeWindow === 'whatsapp' ? 'block' : 'hidden'}>

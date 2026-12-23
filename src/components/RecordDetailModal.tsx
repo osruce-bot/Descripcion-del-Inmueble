@@ -28,11 +28,11 @@ export default function RecordDetailModal({
   onEdit,
   onLaunchMetaAds,
 }: RecordDetailModalProps) {
-  const [copiedBlock, setCopiedBlock] = useState<'ad' | 'wa' | 'title' | null>(null);
+  const [copiedBlock, setCopiedBlock] = useState<'ad' | 'wa' | 'title' | 'meta' | null>(null);
 
   if (!record) return null;
 
-  async function copyText(text: string, key: 'ad' | 'wa' | 'title') {
+  async function copyText(text: string, key: 'ad' | 'wa' | 'title' | 'meta') {
     await navigator.clipboard.writeText(text);
     setCopiedBlock(key);
     setTimeout(() => setCopiedBlock(null), 2000);
@@ -299,6 +299,73 @@ export default function RecordDetailModal({
                   <pre className="whitespace-pre-wrap font-sans text-xs sm:text-sm leading-relaxed text-slate-800 break-words">
                     {record.whatsappMessage}
                   </pre>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Campaña Meta Ads (si existe) */}
+          {record.metaAds && (
+            <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+              <div className="border-b border-slate-200 bg-red-50/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-red-900">
+                  <Megaphone className="h-3.5 w-3.5 text-[#DC1C2E]" />
+                  <span>Campaña Meta Ads ({record.metaAds.recommendedCTA})</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const m = record.metaAds!;
+                    const txt = [
+                      'TEXTOS PRINCIPALES',
+                      ...m.primaryTexts.map((t, i) => `${i + 1}. ${t}`),
+                      '',
+                      'TÍTULOS',
+                      ...m.headlines.map((h, i) => `${i + 1}. ${h}`),
+                      '',
+                      'DESCRIPCIONES',
+                      ...m.descriptions.map((d, i) => `${i + 1}. ${d}`),
+                      '',
+                      `CTA: ${m.recommendedCTA}`,
+                    ].join('\n');
+                    void copyText(txt, 'meta');
+                  }}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#DC1C2E] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#b91525]"
+                >
+                  {copiedBlock === 'meta' ? (
+                    <Check className="h-3 w-3" />
+                  ) : (
+                    <Copy className="h-3 w-3" />
+                  )}
+                  <span>{copiedBlock === 'meta' ? 'Copiado' : 'Copiar campaña Meta'}</span>
+                </button>
+              </div>
+              <div className="p-4 space-y-3 text-xs text-slate-700">
+                <div>
+                  <strong className="text-slate-900 block mb-1">Textos Principales:</strong>
+                  <ol className="list-decimal pl-4 space-y-1">
+                    {record.metaAds.primaryTexts.map((t, i) => (
+                      <li key={i}>{t}</li>
+                    ))}
+                  </ol>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <strong className="text-slate-900 block mb-1">Títulos:</strong>
+                    <ol className="list-decimal pl-4 space-y-0.5">
+                      {record.metaAds.headlines.map((h, i) => (
+                        <li key={i}>{h}</li>
+                      ))}
+                    </ol>
+                  </div>
+                  <div>
+                    <strong className="text-slate-900 block mb-1">Descripciones:</strong>
+                    <ol className="list-decimal pl-4 space-y-0.5">
+                      {record.metaAds.descriptions.map((d, i) => (
+                        <li key={i}>{d}</li>
+                      ))}
+                    </ol>
+                  </div>
                 </div>
               </div>
             </div>

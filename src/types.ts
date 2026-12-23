@@ -82,6 +82,15 @@ export interface PropertyRecord {
   whatsappMessage?: string;
   suiteLinked?: boolean;
   suitePropertyId?: string;
+  metaAds?: {
+    tone: string;
+    useEmojis: boolean;
+    primaryTexts: string[];
+    headlines: string[];
+    descriptions: string[];
+    recommendedCTA: string;
+    updatedAt: string;
+  };
   esConstructora: boolean;
   omitirCertificadoVencido: boolean;
   repoPath?: string;
