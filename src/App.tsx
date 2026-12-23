@@ -1253,6 +1253,7 @@ export default function App() {
                     <tr>
                       <th className="px-3 py-3 text-left whitespace-nowrap">ID</th>
                       <th className="px-3 py-3 text-center whitespace-nowrap">Suite</th>
+                      <th className="px-3 py-3 text-center whitespace-nowrap">Meta Ads</th>
                       <th className="px-3 py-3 text-left whitespace-nowrap">Operación</th>
                       <th className="px-3 py-3 text-left whitespace-nowrap">Tipo</th>
                       <th className="px-3 py-3 text-left whitespace-nowrap">Distrito</th>
@@ -1278,6 +1279,9 @@ export default function App() {
                       const metrajeDisplay =
                         metrajeParts.length > 0 ? metrajeParts.join(' · ') : '—';
                       const isSuiteLinked = Boolean(rec.suiteLinked || rec.suitePropertyId);
+                      const hasMetaCampaign = Boolean(
+                        rec.metaAds && rec.metaAds.primaryTexts?.length === 5
+                      );
 
                       return (
                         <tr
@@ -1300,6 +1304,18 @@ export default function App() {
                             ) : (
                               <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-medium text-slate-500">
                                 Sin vincular
+                              </span>
+                            )}
+                          </td>
+                          <td className="px-3 py-3 text-center whitespace-nowrap">
+                            {hasMetaCampaign ? (
+                              <span className="inline-flex items-center gap-1 rounded-full bg-red-50 border border-red-200 px-2 py-0.5 text-[10px] font-bold text-[#DC1C2E]">
+                                <Megaphone className="h-3 w-3" />
+                                <span>En campaña</span>
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-medium text-slate-500">
+                                Sin campaña
                               </span>
                             )}
                           </td>
