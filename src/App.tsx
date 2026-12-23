@@ -95,6 +95,11 @@ export default function App() {
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+  const [historialFilter, setHistorialFilter] = useState<
+    'all' | 'meta' | 'no_meta' | 'suite' | 'venta' | 'alquiler'
+  >('all');
+  const [copiedRowKey, setCopiedRowKey] = useState<string | null>(null);
+  const [showBuildingDetails, setShowBuildingDetails] = useState(false);
   const [activeWindow, setActiveWindow] = useState<'anuncio' | 'whatsapp' | 'historial' | 'meta'>('historial');
   const [viewingRecord, setViewingRecord] = useState<PropertyRecord | null>(null);
   const [isEditingAd, setIsEditingAd] = useState(false);
@@ -123,6 +128,22 @@ export default function App() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const whatsappRef = useRef<WhatsappWindowHandle>(null);
   const metaAdsRef = useRef<MetaAdsWindowHandle>(null);
+  const lastAutoNearbyRef = useRef<string>('');
+
+  // Auto-lookup Radio 1 km when both exactAddress and district are entered
+  useEffect(() => {
+    const addr = exactAddress.trim();
+    const dist = district.trim();
+    if (addr.length < 5 || !dist) return;
+    const key = `${addr.toLowerCase()}|${dist.toLowerCase()}`;
+    if (lastAutoNearbyRef.current === key) return;
+
+    const timer = setTimeout(() => {
+      lastAutoNearbyRef.current = key;
+      void handleLookupNearby();
+    }, 900);
+    return () => clearTimeout(timer);
+  }, [exactAddress, district]);
 
   function syncCurrentPropertyToMetaAds() {
     const areaParts = [
@@ -646,17 +667,61 @@ export default function App() {
       setError('Ingresa los datos del inmueble o adjunta una ficha, PDF o imagen.');
       return;
     }
-    await Promise.all([
-      handleGenerate(false),
+
+    const areaParts = [
+      areaTotal.trim() ? `Total: ${areaTotal.trim()} m²` : null,
+      areaTechada.trim() ? `Techada: ${areaTechada.trim()} m²` : null,
+      areaLibre.trim() ? `Libre: ${areaLibre.trim()} m²` : null,
+    ].filter(Boolean);
+
+    const condParts = [
+      mascotas ? `Mascotas: ${mascotas}` : null,
+      cuartoBanoServicio ? `Cuarto y baño de servicio: ${cuartoBanoServicio}` : null,
+      piso ? `Piso: ${piso}` : null,
+      ascensores ? `Ascensores: ${ascensores}` : null,
+      estadoAmoblado
+        ? `Amoblado: ${estadoAmoblado}${amobladoDetalle ? ` (${amobladoDetalle})` : ''}`
+        : null,
+    ].filter(Boolean);
+
+    const [adRes, , metaRes] = await Promise.all([
+      handleGenerate(false, true),
       whatsappRef.current?.triggerInitial({ rawInput: enriched, attachments }),
+      metaAdsRef.current?.triggerGenerate({
+        recordId: activeRecordId,
+        rawDescription: enriched,
+        summary: {
+          codigo: adId.trim(),
+          tipoInmueble: tipoInmueble.trim(),
+          operacion: operacion.trim(),
+          distritoUbicacion: district.trim(),
+          precioMoneda: precio.trim()
+            ? `${moneda === 'PEN' ? 'S/' : 'USD'} ${precio.trim()}`
+            : '',
+          areas: areaParts.join(' · '),
+          dormitorios: habitaciones.trim(),
+          banos: banos.trim(),
+          estacionamientos: cocheras.trim(),
+          antiguedad: calculateAntiguedad(antiguedad).label || '',
+          areasComunes:
+            tieneAreasComunes === 'Sí'
+              ? areasComunesDetalle.trim() || 'Sí'
+              : tieneAreasComunes,
+          condiciones: condParts.join(' · '),
+        },
+      }),
     ]);
+
+    if (adRes?.status === 'ready' && adRes.title && adRes.sections) {
+      await persistRecord(adRes, metaRes);
+    }
   }
 
-  async function handleGenerate(withClarifications = false) {
+  async function handleGenerate(withClarifications = false, skipAutoSave = false): Promise<GeneratedAdResponse | null> {
     const enriched = buildEnrichedRawInput();
     if (!enriched && attachments.length === 0) {
       setError('Ingresa los datos del inmueble o adjunta una ficha, PDF o imagen.');
-      return;
+      return null;
     }
 
     setError(null);
@@ -694,11 +759,134 @@ export default function App() {
       setResult(data);
       if (data.status === 'ready') {
         setClarifications('');
+        if (!skipAutoSave) {
+          await persistRecord(data);
+        }
       }
+      return data;
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error inesperado al redactar.');
+      return null;
     } finally {
       setIsGenerating(false);
+    }
+  }
+
+  async function persistRecord(
+    adOverride?: GeneratedAdResponse,
+    metaOverride?: MetaAdsData
+  ) {
+    const targetResult = adOverride || result;
+    if (!targetResult || targetResult.status !== 'ready' || !targetResult.title || !targetResult.sections) {
+      return;
+    }
+    setIsSaving(true);
+    setSaveMessage(null);
+
+    const now = new Date().toISOString();
+    const normAdId = normalizeForSearch(adId);
+    const normAddr = normalizeForSearch(exactAddress);
+    const normDist = normalizeForSearch(district);
+
+    const existingRecord =
+      records.find((r) => activeRecordId && r.id === activeRecordId) ||
+      records.find((r) => {
+        if (normAdId && normalizeForSearch(r.adId || '') === normAdId) return true;
+        if (
+          normAddr.length >= 5 &&
+          normalizeForSearch(r.exactAddress || '') === normAddr &&
+          (!normDist || normalizeForSearch(r.district || '') === normDist)
+        ) {
+          return true;
+        }
+        return false;
+      });
+
+    const id =
+      existingRecord?.id ||
+      activeRecordId ||
+      `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`;
+    const waData = whatsappRef.current?.getExportData();
+
+    const record: PropertyRecord = {
+      id,
+      createdAt: existingRecord?.createdAt || now,
+      updatedAt: now,
+      title: targetResult.title,
+      sections: targetResult.sections,
+      plainText: targetResult.plainText || '',
+      sources: targetResult.sources || [],
+      metadata: targetResult.metadata || {},
+      rawInput,
+      exactAddress: exactAddress.trim() || undefined,
+      district: district.trim() || undefined,
+      areaTotal: areaTotal.trim() || undefined,
+      areaTechada: areaTechada.trim() || undefined,
+      areaLibre: areaLibre.trim() || undefined,
+      anioConstruccion: antiguedad.trim() || undefined,
+      antiguedad: calculateAntiguedad(antiguedad).label || undefined,
+      operacion: operacion.trim() || undefined,
+      tipoInmueble: tipoInmueble.trim() || undefined,
+      moneda,
+      precio: precio.trim() || undefined,
+      habitaciones: habitaciones.trim() || undefined,
+      banos: banos.trim() || undefined,
+      cocheras: cocheras.trim() || undefined,
+      depositos: depositos.trim() || undefined,
+      tieneAreasComunes: tieneAreasComunes || undefined,
+      areasComunesDetalle: areasComunesDetalle.trim() || undefined,
+      ascensores: ascensores.trim() || undefined,
+      estadoAmoblado: estadoAmoblado || undefined,
+      amobladoDetalle: amobladoDetalle.trim() || undefined,
+      cuartoBanoServicio: cuartoBanoServicio || undefined,
+      piso: piso.trim() || undefined,
+      mascotas: mascotas || undefined,
+      adId: adId.trim() || undefined,
+      ownerName: ownerName.trim() || undefined,
+      whatsappMessage: waData?.whatsappMessage || existingRecord?.whatsappMessage || undefined,
+      suiteLinked: Boolean(linkedCrmProperty || existingRecord?.suiteLinked),
+      suitePropertyId: linkedCrmProperty?.id || existingRecord?.suitePropertyId,
+      metaAds: metaOverride || metaAdsRef.current?.getMetaAdsData() || existingRecord?.metaAds,
+      esConstructora,
+      omitirCertificadoVencido,
+      repoPath: existingRecord?.repoPath || activeRepoPath,
+      sha: existingRecord?.sha || activeSha,
+    };
+
+    try {
+      const res = await fetch('/api/records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(record),
+      });
+      const data = (await res.json()) as {
+        record?: PropertyRecord;
+        mode?: 'github' | 'local';
+        error?: string;
+      };
+      if (!res.ok) {
+        const updated = [record, ...records.filter((r) => r.id !== id)];
+        setRecords(updated);
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updated));
+        setActiveRecordId(id);
+        return;
+      }
+      const saved = data.record || record;
+      const updated = [saved, ...records.filter((r) => r.id !== saved.id)];
+      setRecords(updated);
+      localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updated));
+      setActiveRecordId(saved.id);
+      setActiveRepoPath(saved.repoPath);
+      setActiveSha(saved.sha);
+      setSaveMessage(
+        data.mode === 'github'
+          ? 'Guardado automáticamente en el repositorio'
+          : 'Guardado automáticamente'
+      );
+    } catch {
+      // ignore silent auto-save error
+    } finally {
+      setIsSaving(false);
     }
   }
 
@@ -964,17 +1152,30 @@ export default function App() {
 
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    if (!q) return records;
-    return records.filter(
-      (r) =>
+    return records.filter((r) => {
+      const matchesQuery =
+        !q ||
         r.title.toLowerCase().includes(q) ||
         (r.adId || '').toLowerCase().includes(q) ||
         (r.ownerName || '').toLowerCase().includes(q) ||
         (r.district || r.metadata?.distrito || '').toLowerCase().includes(q) ||
         (r.metadata?.tipoInmueble || '').toLowerCase().includes(q) ||
-        (r.metadata?.operacion || '').toLowerCase().includes(q)
-    );
-  }, [records, searchQuery]);
+        (r.metadata?.operacion || '').toLowerCase().includes(q);
+
+      if (!matchesQuery) return false;
+
+      const hasMeta = Boolean(r.metaAds && r.metaAds.primaryTexts?.length === 5);
+      const isSuite = Boolean(r.suiteLinked || r.suitePropertyId);
+      const op = (r.operacion || r.metadata?.operacion || '').toLowerCase();
+
+      if (historialFilter === 'meta') return hasMeta;
+      if (historialFilter === 'no_meta') return !hasMeta;
+      if (historialFilter === 'suite') return isSuite;
+      if (historialFilter === 'venta') return op.includes('venta');
+      if (historialFilter === 'alquiler') return op.includes('alquiler');
+      return true;
+    });
+  }, [records, searchQuery, historialFilter]);
 
   if (!authChecked) {
     return (
@@ -1235,6 +1436,32 @@ export default function App() {
               </div>
             </div>
 
+            <div className="flex flex-wrap items-center gap-2">
+              {(
+                [
+                  { id: 'all', label: `Todos (${records.length})` },
+                  { id: 'meta', label: 'En campaña Meta' },
+                  { id: 'no_meta', label: 'Sin campaña Meta' },
+                  { id: 'suite', label: 'Vinculados Suite' },
+                  { id: 'venta', label: 'Venta' },
+                  { id: 'alquiler', label: 'Alquiler' },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setHistorialFilter(f.id)}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    historialFilter === f.id
+                      ? 'bg-[#0B1F3A] text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
             {isLoadingRecords ? (
               <div className="flex items-center justify-center py-12 text-slate-400">
                 <Loader2 className="h-6 w-6 animate-spin" />
@@ -1370,6 +1597,44 @@ export default function App() {
                                 type="button"
                                 onClick={(e) => {
                                   e.stopPropagation();
+                                  void navigator.clipboard.writeText(rec.plainText);
+                                  setCopiedRowKey(`ad-${rec.id}`);
+                                  setTimeout(() => setCopiedRowKey(null), 1500);
+                                }}
+                                title="Copiar anuncio en 1 clic"
+                                className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-[11px] font-medium text-slate-700 hover:bg-slate-50 transition"
+                              >
+                                {copiedRowKey === `ad-${rec.id}` ? (
+                                  <Check className="h-3 w-3 text-emerald-600" />
+                                ) : (
+                                  <Copy className="h-3 w-3" />
+                                )}
+                                <span>Anuncio</span>
+                              </button>
+                              {rec.whatsappMessage && (
+                                <button
+                                  type="button"
+                                  onClick={(e) => {
+                                    e.stopPropagation();
+                                    void navigator.clipboard.writeText(rec.whatsappMessage!);
+                                    setCopiedRowKey(`wa-${rec.id}`);
+                                    setTimeout(() => setCopiedRowKey(null), 1500);
+                                  }}
+                                  title="Copiar WhatsApp en 1 clic"
+                                  className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1.5 text-[11px] font-medium text-emerald-700 hover:bg-emerald-100 transition"
+                                >
+                                  {copiedRowKey === `wa-${rec.id}` ? (
+                                    <Check className="h-3 w-3" />
+                                  ) : (
+                                    <MessageCircle className="h-3 w-3" />
+                                  )}
+                                  <span>WA</span>
+                                </button>
+                              )}
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
                                   handleLoadRecord(rec);
                                 }}
                                 className="inline-flex items-center gap-1 rounded-lg bg-[#0B1F3A] px-2.5 py-1.5 text-[11px] font-semibold text-white hover:bg-[#132f57] transition"
@@ -1418,6 +1683,24 @@ export default function App() {
             attachments={attachments}
             onAttachmentsChange={setAttachments}
             onStatusChange={setWhatsappStatus}
+            onMessageGenerated={(msg) => {
+              if (!activeRecordId) return;
+              const existing = records.find((r) => r.id === activeRecordId);
+              if (!existing) return;
+              const updatedRec: PropertyRecord = {
+                ...existing,
+                updatedAt: new Date().toISOString(),
+                whatsappMessage: msg,
+              };
+              const nextList = [updatedRec, ...records.filter((r) => r.id !== updatedRec.id)];
+              setRecords(nextList);
+              localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(nextList));
+              void fetch('/api/records', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updatedRec),
+              }).catch(() => {});
+            }}
           />
         </div>
 
@@ -1649,123 +1932,160 @@ export default function App() {
                     className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
                   />
                 </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                    Piso
-                  </label>
-                  <input
-                    type="text"
-                    value={piso}
-                    onChange={(e) => setPiso(e.target.value)}
-                    placeholder="Ej: 5"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
-                  />
-                </div>
-                <div>
-                  <label className="block text-[11px] font-medium text-slate-600 mb-1">
-                    Ascensores
-                  </label>
-                  <input
-                    type="text"
-                    value={ascensores}
-                    onChange={(e) => setAscensores(e.target.value)}
-                    placeholder="Ej: 2"
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-2.5 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
-                  />
-                </div>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">
-                    Cuarto y baño de servicio
-                  </label>
-                  <select
-                    value={cuartoBanoServicio}
-                    onChange={(e) => setCuartoBanoServicio(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
-                  >
-                    <option value="">No especificado</option>
-                    <option value="Sí">Sí</option>
-                    <option value="No">No</option>
-                  </select>
-                </div>
+              {/* Level 2: Collapsible Building & Conditions Details */}
+              <div className="rounded-xl border border-slate-200 bg-slate-50/60 p-3 space-y-3">
+                <button
+                  type="button"
+                  onClick={() => setShowBuildingDetails((v) => !v)}
+                  className="w-full flex items-center justify-between text-xs font-bold text-[#0B1F3A]"
+                >
+                  <span>
+                    Detalles del edificio y condiciones{' '}
+                    <span className="font-normal text-slate-500">
+                      (
+                      {
+                        [
+                          piso,
+                          ascensores,
+                          cuartoBanoServicio,
+                          mascotas,
+                          tieneAreasComunes,
+                          estadoAmoblado,
+                        ].filter(Boolean).length
+                      }{' '}
+                      completados)
+                    </span>
+                  </span>
+                  <span className="text-[11px] font-semibold text-blue-700">
+                    {showBuildingDetails ? 'Ocultar' : 'Mostrar'}
+                  </span>
+                </button>
 
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">
-                    ¿Se aceptan mascotas?
-                  </label>
-                  <select
-                    value={mascotas}
-                    onChange={(e) => setMascotas(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
-                  >
-                    <option value="">No especificado</option>
-                    <option value="Sí">Sí</option>
-                    <option value="No">No</option>
-                  </select>
-                </div>
+                {showBuildingDetails && (
+                  <div className="space-y-3 pt-1">
+                    <div className="grid grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                          Piso
+                        </label>
+                        <input
+                          type="text"
+                          value={piso}
+                          onChange={(e) => setPiso(e.target.value)}
+                          placeholder="Ej: 5"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-medium text-slate-600 mb-1">
+                          Ascensores
+                        </label>
+                        <input
+                          type="text"
+                          value={ascensores}
+                          onChange={(e) => setAscensores(e.target.value)}
+                          placeholder="Ej: 2"
+                          className="w-full rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:outline-none"
+                        />
+                      </div>
+                    </div>
 
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">
-                    ¿Tiene áreas comunes?
-                  </label>
-                  <select
-                    value={tieneAreasComunes}
-                    onChange={(e) => setTieneAreasComunes(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
-                  >
-                    <option value="">No especificado</option>
-                    <option value="Sí">Sí</option>
-                    <option value="No">No</option>
-                  </select>
-                </div>
-              </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-600 mb-1">
+                          Cuarto y baño de servicio
+                        </label>
+                        <select
+                          value={cuartoBanoServicio}
+                          onChange={(e) => setCuartoBanoServicio(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:outline-none"
+                        >
+                          <option value="">No especificado</option>
+                          <option value="Sí">Sí</option>
+                          <option value="No">No</option>
+                        </select>
+                      </div>
 
-              {tieneAreasComunes === 'Sí' && (
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">
-                    Especificar áreas comunes
-                  </label>
-                  <input
-                    type="text"
-                    value={areasComunesDetalle}
-                    onChange={(e) => setAreasComunesDetalle(e.target.value)}
-                    placeholder="Ej: Piscina, gimnasio, zona de parrillas, sum, juegos para niños..."
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
-                  />
-                </div>
-              )}
+                      <div>
+                        <label className="block text-xs font-medium text-slate-600 mb-1">
+                          ¿Se aceptan mascotas?
+                        </label>
+                        <select
+                          value={mascotas}
+                          onChange={(e) => setMascotas(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:outline-none"
+                        >
+                          <option value="">No especificado</option>
+                          <option value="Sí">Sí</option>
+                          <option value="No">No</option>
+                        </select>
+                      </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                <div>
-                  <label className="block text-xs font-medium text-slate-600 mb-1">
-                    Amoblado
-                  </label>
-                  <select
-                    value={estadoAmoblado}
-                    onChange={(e) => setEstadoAmoblado(e.target.value)}
-                    className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
-                  >
-                    <option value="">No especificado</option>
-                    <option value="Amoblado">Amoblado</option>
-                    <option value="Semi-amoblado">Semi-amoblado</option>
-                    <option value="Sin amoblar">Sin amoblar</option>
-                  </select>
-                </div>
+                      <div>
+                        <label className="block text-xs font-medium text-slate-600 mb-1">
+                          ¿Tiene áreas comunes?
+                        </label>
+                        <select
+                          value={tieneAreasComunes}
+                          onChange={(e) => setTieneAreasComunes(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:outline-none"
+                        >
+                          <option value="">No especificado</option>
+                          <option value="Sí">Sí</option>
+                          <option value="No">No</option>
+                        </select>
+                      </div>
+                    </div>
 
-                {estadoAmoblado && estadoAmoblado !== 'Sin amoblar' && (
-                  <div className="sm:col-span-2">
-                    <label className="block text-xs font-medium text-slate-600 mb-1">
-                      ¿Qué contiene el amoblado?
-                    </label>
-                    <input
-                      type="text"
-                      value={amobladoDetalle}
-                      onChange={(e) => setAmobladoDetalle(e.target.value)}
-                      placeholder="Ej: Juego de sala, comedor, camas, línea blanca completa, TV..."
-                      className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
-                    />
+                    {tieneAreasComunes === 'Sí' && (
+                      <div>
+                        <label className="block text-xs font-medium text-slate-600 mb-1">
+                          Especificar áreas comunes
+                        </label>
+                        <input
+                          type="text"
+                          value={areasComunesDetalle}
+                          onChange={(e) => setAreasComunesDetalle(e.target.value)}
+                          placeholder="Ej: Piscina, gimnasio, zona de parrillas, sum..."
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:outline-none"
+                        />
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-slate-600 mb-1">
+                          Amoblado
+                        </label>
+                        <select
+                          value={estadoAmoblado}
+                          onChange={(e) => setEstadoAmoblado(e.target.value)}
+                          className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:outline-none"
+                        >
+                          <option value="">No especificado</option>
+                          <option value="Amoblado">Amoblado</option>
+                          <option value="Semi-amoblado">Semi-amoblado</option>
+                          <option value="Sin amoblar">Sin amoblar</option>
+                        </select>
+                      </div>
+
+                      {estadoAmoblado && estadoAmoblado !== 'Sin amoblar' && (
+                        <div className="sm:col-span-2">
+                          <label className="block text-xs font-medium text-slate-600 mb-1">
+                            ¿Qué contiene el amoblado?
+                          </label>
+                          <input
+                            type="text"
+                            value={amobladoDetalle}
+                            onChange={(e) => setAmobladoDetalle(e.target.value)}
+                            placeholder="Ej: Juego de sala, comedor, camas, línea blanca..."
+                            className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:outline-none"
+                          />
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
@@ -1838,27 +2158,7 @@ export default function App() {
                       {nearbyPlaces.map((p) => {
                         const key = `${p.category}:${p.name}`;
                         const isChecked = selectedNearbyKeys.includes(key);
-                        if (!authChecked) {
-    return (
-      <div className="min-h-screen bg-slate-100 flex items-center justify-center text-sm font-semibold text-slate-700">
-        Verificando acceso...
-      </div>
-    );
-  }
-
-  if (!username) {
-    return (
-      <LoginScreen
-        onSuccess={(u) => {
-          setUsername(u);
-          void loadRecords();
-          void preloadCrmProperties();
-        }}
-      />
-    );
-  }
-
-  return (
+                        return (
                           <label
                             key={key}
                             className="flex items-center justify-between gap-2 cursor-pointer rounded-lg px-1.5 py-1 hover:bg-blue-100/50"
@@ -2000,12 +2300,12 @@ export default function App() {
                   {isGenerating ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Generando Anuncio y WhatsApp...</span>
+                      <span>Generando Paquete Completo...</span>
                     </>
                   ) : (
                     <>
                       <Sparkles className="h-4 w-4" />
-                      <span>Generar Todo (Anuncio + WhatsApp)</span>
+                      <span>Generar Paquete Completo (Anuncio + WhatsApp + Meta)</span>
                     </>
                   )}
                 </button>
@@ -2386,7 +2686,33 @@ export default function App() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-              {isLoadingRecords ? (
+              <div className="flex flex-wrap items-center gap-2">
+              {(
+                [
+                  { id: 'all', label: `Todos (${records.length})` },
+                  { id: 'meta', label: 'En campaña Meta' },
+                  { id: 'no_meta', label: 'Sin campaña Meta' },
+                  { id: 'suite', label: 'Vinculados Suite' },
+                  { id: 'venta', label: 'Venta' },
+                  { id: 'alquiler', label: 'Alquiler' },
+                ] as const
+              ).map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => setHistorialFilter(f.id)}
+                  className={`rounded-full px-3 py-1 text-xs font-semibold transition ${
+                    historialFilter === f.id
+                      ? 'bg-[#0B1F3A] text-white'
+                      : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
+                  }`}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            {isLoadingRecords ? (
                 <div className="flex items-center justify-center py-12 text-slate-400">
                   <Loader2 className="h-5 w-5 animate-spin" />
                 </div>

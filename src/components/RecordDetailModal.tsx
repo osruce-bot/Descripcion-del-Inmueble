@@ -13,8 +13,6 @@ import {
 } from 'lucide-react';
 import type { PropertyRecord } from '../types';
 import { calculateAntiguedad } from '../utils/antiguedad';
-import { exportAdToDocx } from '../utils/exportDocx';
-import { exportAdToPdf } from '../utils/exportPdf';
 
 interface RecordDetailModalProps {
   record: PropertyRecord | null;
@@ -269,7 +267,11 @@ export default function RecordDetailModal({
 
                   <button
                     type="button"
-                    onClick={() => void exportAdToDocx(record.title, record.sections)}
+                    onClick={() => {
+                      void import('../utils/exportDocx').then((m) =>
+                        m.exportAdToDocx(record.title, record.sections)
+                      );
+                    }}
                     className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
                   >
                     <Download className="h-3 w-3 text-blue-600" />
@@ -278,7 +280,11 @@ export default function RecordDetailModal({
 
                   <button
                     type="button"
-                    onClick={() => exportAdToPdf(record.title, record.sections)}
+                    onClick={() => {
+                      void import('../utils/exportPdf').then((m) =>
+                        m.exportAdToPdf(record.title, record.sections)
+                      );
+                    }}
                     className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
                   >
                     <Download className="h-3 w-3 text-red-600" />

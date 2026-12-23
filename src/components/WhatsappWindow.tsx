@@ -44,6 +44,7 @@ interface WhatsappWindowProps {
   attachments: AttachmentFile[];
   onAttachmentsChange: (updater: (prev: AttachmentFile[]) => AttachmentFile[]) => void;
   onStatusChange?: (status: 'idle' | 'loading' | 'needs_confirmation' | 'ready') => void;
+  onMessageGenerated?: (message: string) => void;
 }
 
 interface WhatsappApiResponse {
@@ -62,6 +63,7 @@ const WhatsappWindow = forwardRef<WhatsappWindowHandle, WhatsappWindowProps>(
       attachments,
       onAttachmentsChange,
       onStatusChange,
+      onMessageGenerated,
     },
     ref
   ) {
@@ -180,6 +182,7 @@ const WhatsappWindow = forwardRef<WhatsappWindowHandle, WhatsappWindowProps>(
           setOscarReply('');
           setRefineInput('');
           onStatusChange?.('ready');
+          onMessageGenerated?.(data.message);
         }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Error inesperado.');

@@ -1,4 +1,3 @@
-import mammoth from 'mammoth';
 import type { AttachmentFile } from '../types';
 
 function arrayBufferToBase64(buffer: ArrayBuffer): string {
@@ -16,6 +15,7 @@ export async function processUploadedFile(file: File): Promise<AttachmentFile> {
   const lowerName = file.name.toLowerCase();
 
   if (lowerName.endsWith('.docx')) {
+    const mammoth = await import('mammoth');
     const buffer = await file.arrayBuffer();
     const result = await mammoth.extractRawText({ arrayBuffer: buffer });
     return {
@@ -43,7 +43,6 @@ export async function processUploadedFile(file: File): Promise<AttachmentFile> {
     };
   }
 
-  // PDF, images, etc. -> send as base64 inlineData to Gemini
   const buffer = await file.arrayBuffer();
   return {
     id,

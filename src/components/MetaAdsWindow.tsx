@@ -50,6 +50,11 @@ export interface MetaAdsWindowHandle {
     rawDescription: string;
     existingMetaAds?: MetaAdsData;
   }) => void;
+  triggerGenerate: (override?: {
+    recordId?: string | null;
+    summary?: Partial<MetaPropertySummary>;
+    rawDescription?: string;
+  }) => Promise<MetaAdsData | undefined>;
   getMetaAdsData: () => MetaAdsData | undefined;
 }
 
@@ -134,7 +139,7 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
 
     const [isSavingCampaign, setIsSavingCampaign] = useState(false);
     const [saveNotice, setSaveNotice] = useState<string | null>(null);
-    const [showSummaryFields, setShowSummaryFields] = useState(true);
+    const [showSummaryFields, setShowSummaryFields] = useState(false);
 
     useImperativeHandle(ref, () => ({
       loadFromAppProperty: (data) => {
@@ -157,6 +162,26 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
           onStatusChange?.('ready');
         }
         setError(null);
+      },
+      triggerGenerate: async (override) => {
+        const mergedSummary = override?.summary
+          ? {
+              ...EMPTY_SUMMARY,
+              ...summary,
+              ...Object.fromEntries(
+                Object.entries(override.summary).filter(([, v]) => Boolean(v))
+              ),
+            }
+          : summary;
+        const nextRaw = override?.rawDescription ?? rawDescription;
+        if (override?.recordId) setSelectedHistoryId(override.recordId);
+        if (override?.summary) setSummary(mergedSummary);
+        if (override?.rawDescription !== undefined) setRawDescription(nextRaw);
+        return await handleGenerateCampaign({
+          summary: mergedSummary,
+          rawDescription: nextRaw,
+          recordId: override?.recordId ?? (selectedHistoryId || null),
+        });
       },
       getMetaAdsData: () => {
         if (primaryTexts.length !== 5) return undefined;
@@ -235,7 +260,15 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
       setError(null);
     }
 
-    async function handleGenerateCampaign() {
+    async function handleGenerateCampaign(override?: {
+      summary?: MetaPropertySummary;
+      rawDescription?: string;
+      recordId?: string | null;
+    }): Promise<MetaAdsData | undefined> {
+      const targetSummary = override?.summary ?? summary;
+      const targetRaw = override?.rawDescription ?? rawDescription;
+      const targetRecId = override?.recordId !== undefined ? override.recordId : selectedHistoryId;
+
       setError(null);
       setSaveNotice(null);
       setIsGenerating(true);
@@ -248,8 +281,8 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
           credentials: 'include',
           body: JSON.stringify({
             action: 'generate',
-            summary,
-            rawDescription,
+            summary: targetSummary,
+            rawDescription: targetRaw,
             tone,
             useEmojis,
           }),
@@ -276,22 +309,26 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
         setCopiedKeys([]);
         onStatusChange?.('ready');
 
-        if (selectedHistoryId && nextPrimary.length === 5) {
-          void onSaveToRecord(selectedHistoryId, {
-            tone,
-            useEmojis,
-            primaryTexts: nextPrimary,
-            headlines: nextHeadlines,
-            descriptions: nextDescriptions,
-            recommendedCTA: nextCta,
-            updatedAt: new Date().toISOString(),
-          })
+        const metaObj: MetaAdsData = {
+          tone,
+          useEmojis,
+          primaryTexts: nextPrimary,
+          headlines: nextHeadlines,
+          descriptions: nextDescriptions,
+          recommendedCTA: nextCta,
+          updatedAt: new Date().toISOString(),
+        };
+
+        if (targetRecId && nextPrimary.length === 5) {
+          void onSaveToRecord(targetRecId, metaObj)
             .then(() => setSaveNotice('Campaña guardada automáticamente en el registro'))
             .catch(() => {});
         }
+        return metaObj;
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Error generando campaña.');
         onStatusChange?.('idle');
+        return undefined;
       } finally {
         setIsGenerating(false);
       }
