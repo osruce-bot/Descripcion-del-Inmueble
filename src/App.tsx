@@ -23,10 +23,12 @@ import {
   Compass,
   Pencil,
   LogOut,
+  Megaphone,
 } from 'lucide-react';
 import LoginScreen from './components/LoginScreen';
 import RecordDetailModal from './components/RecordDetailModal';
 import WhatsappWindow, { type WhatsappWindowHandle } from './components/WhatsappWindow';
+import MetaAdsWindow, { type MetaAdsWindowHandle } from './components/MetaAdsWindow';
 import CrmSyncModal from './components/CrmSyncModal';
 import DistrictAutocomplete from './components/DistrictAutocomplete';
 import { normalizeForSearch, toTitleCase } from './data/limaDistricts';
@@ -96,12 +98,13 @@ export default function App() {
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
-  const [activeWindow, setActiveWindow] = useState<'anuncio' | 'whatsapp' | 'historial'>('historial');
+  const [activeWindow, setActiveWindow] = useState<'anuncio' | 'whatsapp' | 'historial' | 'meta'>('historial');
   const [viewingRecord, setViewingRecord] = useState<PropertyRecord | null>(null);
   const [isEditingAd, setIsEditingAd] = useState(false);
   const [whatsappStatus, setWhatsappStatus] = useState<
     'idle' | 'loading' | 'needs_confirmation' | 'ready'
   >('idle');
+  const [metaAdsStatus, setMetaAdsStatus] = useState<'idle' | 'loading' | 'ready'>('idle');
   const [isCrmModalOpen, setIsCrmModalOpen] = useState(false);
   const [linkedCrmProperty, setLinkedCrmProperty] = useState<CrmProperty | null>(null);
   const [crmProperties, setCrmProperties] = useState<CrmProperty[]>([]);
@@ -122,6 +125,50 @@ export default function App() {
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const whatsappRef = useRef<WhatsappWindowHandle>(null);
+  const metaAdsRef = useRef<MetaAdsWindowHandle>(null);
+
+  function syncCurrentPropertyToMetaAds() {
+    const waData = whatsappRef.current?.getExportData();
+    const areaParts = [
+      areaTotal.trim() ? `Total: ${areaTotal.trim()} m²` : null,
+      areaTechada.trim() ? `Techada: ${areaTechada.trim()} m²` : null,
+      areaLibre.trim() ? `Libre: ${areaLibre.trim()} m²` : null,
+    ].filter(Boolean);
+
+    const condParts = [
+      mascotas ? `Mascotas: ${mascotas}` : null,
+      cuartoBanoServicio ? `Cuarto y baño de servicio: ${cuartoBanoServicio}` : null,
+      piso ? `Piso: ${piso}` : null,
+      ascensores ? `Ascensores: ${ascensores}` : null,
+      estadoAmoblado
+        ? `Amoblado: ${estadoAmoblado}${amobladoDetalle ? ` (${amobladoDetalle})` : ''}`
+        : null,
+    ].filter(Boolean);
+
+    metaAdsRef.current?.loadFromAppProperty({
+      url: waData?.listingUrl || '',
+      rawDescription: result?.plainText || buildEnrichedRawInput(),
+      summary: {
+        codigo: adId.trim() || result?.metadata?.operacion ? adId.trim() : '',
+        tipoInmueble: tipoInmueble.trim() || result?.metadata?.tipoInmueble || '',
+        operacion: operacion.trim() || result?.metadata?.operacion || '',
+        distritoUbicacion: district.trim() || result?.metadata?.distrito || '',
+        precioMoneda: precio.trim()
+          ? `${moneda === 'PEN' ? 'S/' : 'USD'} ${precio.trim()}`
+          : '',
+        areas: areaParts.join(' · ') || result?.metadata?.areaTotal || '',
+        dormitorios: habitaciones.trim() || result?.metadata?.habitaciones || '',
+        banos: banos.trim() || result?.metadata?.banos || '',
+        estacionamientos: cocheras.trim() || result?.metadata?.cocheras || '',
+        antiguedad: calculateAntiguedad(antiguedad).label || '',
+        areasComunes:
+          tieneAreasComunes === 'Sí'
+            ? areasComunesDetalle.trim() || 'Sí'
+            : tieneAreasComunes,
+        condiciones: condParts.join(' · '),
+      },
+    });
+  }
 
   useEffect(() => {
     fetch('/api/auth/me', { credentials: 'include' })
@@ -1055,6 +1102,36 @@ export default function App() {
               </span>
             )}
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              syncCurrentPropertyToMetaAds();
+              setActiveWindow('meta');
+            }}
+            className={`inline-flex items-center gap-2 rounded-lg px-3.5 py-2 text-xs sm:text-sm font-semibold transition ${
+              activeWindow === 'meta'
+                ? 'bg-[#DC1C2E] text-white shadow-sm'
+                : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+            }`}
+          >
+            <Megaphone className="h-4 w-4" />
+            <span>Meta Ads</span>
+            {metaAdsStatus === 'loading' && (
+              <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            )}
+            {metaAdsStatus === 'ready' && (
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] font-bold ${
+                  activeWindow === 'meta'
+                    ? 'bg-white/20 text-white'
+                    : 'bg-red-100 text-red-800'
+                }`}
+              >
+                Listo
+              </span>
+            )}
+          </button>
         </div>
       </div>
 
@@ -1274,6 +1351,10 @@ export default function App() {
               </div>
             )}
           </div>
+        </div>
+
+        <div className={activeWindow === 'meta' ? 'block' : 'hidden'}>
+          <MetaAdsWindow ref={metaAdsRef} onStatusChange={setMetaAdsStatus} />
         </div>
 
         <div className={activeWindow === 'whatsapp' ? 'block' : 'hidden'}>
@@ -1994,6 +2075,18 @@ export default function App() {
                       >
                         <Download className="h-3.5 w-3.5 text-red-600" />
                         <span>PDF Justificado</span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          syncCurrentPropertyToMetaAds();
+                          setActiveWindow('meta');
+                        }}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-medium text-red-700 hover:bg-red-100 transition"
+                      >
+                        <Megaphone className="h-3.5 w-3.5" />
+                        <span>Lanzar en Meta Ads</span>
                       </button>
 
                       <button
