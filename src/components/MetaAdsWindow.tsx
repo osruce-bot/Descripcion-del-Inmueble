@@ -264,12 +264,31 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
         if (!res.ok) {
           throw new Error(data.error || 'Error al generar la campaña.');
         }
-        setPrimaryTexts(data.primaryTexts || []);
-        setHeadlines(data.headlines || []);
-        setDescriptions(data.descriptions || []);
-        setRecommendedCTA(data.recommendedCTA || 'Enviar mensaje de WhatsApp');
+        const nextPrimary = data.primaryTexts || [];
+        const nextHeadlines = data.headlines || [];
+        const nextDescriptions = data.descriptions || [];
+        const nextCta = data.recommendedCTA || 'Enviar mensaje de WhatsApp';
+
+        setPrimaryTexts(nextPrimary);
+        setHeadlines(nextHeadlines);
+        setDescriptions(nextDescriptions);
+        setRecommendedCTA(nextCta);
         setCopiedKeys([]);
         onStatusChange?.('ready');
+
+        if (selectedHistoryId && nextPrimary.length === 5) {
+          void onSaveToRecord(selectedHistoryId, {
+            tone,
+            useEmojis,
+            primaryTexts: nextPrimary,
+            headlines: nextHeadlines,
+            descriptions: nextDescriptions,
+            recommendedCTA: nextCta,
+            updatedAt: new Date().toISOString(),
+          })
+            .then(() => setSaveNotice('Campaña guardada automáticamente en el registro'))
+            .catch(() => {});
+        }
       } catch (err) {
         setError(err instanceof Error ? err.message : 'Error generando campaña.');
         onStatusChange?.('idle');

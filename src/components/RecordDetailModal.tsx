@@ -5,6 +5,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  FileText,
   Megaphone,
   MessageCircle,
   Pencil,
@@ -22,20 +23,22 @@ interface RecordDetailModalProps {
   onLaunchMetaAds?: (record: PropertyRecord) => void;
 }
 
+type ViewTab = 'ficha' | 'anuncio' | 'whatsapp' | 'meta';
+
 export default function RecordDetailModal({
   record,
   onClose,
   onEdit,
   onLaunchMetaAds,
 }: RecordDetailModalProps) {
-  const [copiedBlock, setCopiedBlock] = useState<'ad' | 'wa' | 'title' | 'meta' | null>(null);
+  const [activeTab, setActiveTab] = useState<ViewTab>('anuncio');
+  const [copiedKeys, setCopiedKeys] = useState<string[]>([]);
 
   if (!record) return null;
 
-  async function copyText(text: string, key: 'ad' | 'wa' | 'title' | 'meta') {
+  async function copyText(text: string, key: string) {
     await navigator.clipboard.writeText(text);
-    setCopiedBlock(key);
-    setTimeout(() => setCopiedBlock(null), 2000);
+    setCopiedKeys((prev) => (prev.includes(key) ? prev : [...prev, key]));
   }
 
   const antiguedadLabel =
@@ -94,10 +97,11 @@ export default function RecordDetailModal({
   ];
 
   const isSuiteLinked = Boolean(record.suiteLinked || record.suitePropertyId);
+  const hasMeta = Boolean(record.metaAds && record.metaAds.primaryTexts?.length === 5);
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
-      <div className="w-full max-w-5xl max-h-[90vh] rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 backdrop-blur-xs p-3 sm:p-5">
+      <div className="w-full max-w-6xl max-h-[92vh] rounded-2xl bg-white shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
         {/* Header */}
         <div className="px-6 py-4 bg-[#0B1F3A] text-white flex items-start justify-between gap-4">
           <div className="space-y-1 min-w-0">
@@ -117,6 +121,12 @@ export default function RecordDetailModal({
                   Sin vincular con Suite
                 </span>
               )}
+              {hasMeta && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#DC1C2E]/80 px-2.5 py-0.5 text-[11px] font-semibold text-white">
+                  <Megaphone className="h-3 w-3" />
+                  <span>Con campaña Meta</span>
+                </span>
+              )}
             </div>
             <h3 className="text-sm sm:text-base font-bold leading-snug select-text">
               {record.title}
@@ -124,19 +134,6 @@ export default function RecordDetailModal({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
-            {onLaunchMetaAds && (
-              <button
-                type="button"
-                onClick={() => {
-                  onClose();
-                  onLaunchMetaAds(record);
-                }}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#DC1C2E] hover:bg-[#b91525] px-3 py-1.5 text-xs font-semibold text-white transition"
-              >
-                <Megaphone className="h-3.5 w-3.5" />
-                <span>Meta Ads</span>
-              </button>
-            )}
             <button
               type="button"
               onClick={() => {
@@ -158,217 +155,359 @@ export default function RecordDetailModal({
           </div>
         </div>
 
-        {/* Scrollable Content (100% selectable for copying) */}
-        <div className="flex-1 overflow-y-auto p-6 space-y-6 select-text">
-          {/* Structured Data Grid */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
-            {infoItems.map((item) => (
-              <div
-                key={item.label}
-                className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"
-              >
-                <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  {item.label}
-                </span>
-                <span className="block text-xs font-semibold text-slate-900 mt-0.5 break-words">
-                  {item.value}
-                </span>
-              </div>
-            ))}
-          </div>
+        {/* Sub-tabs inside Read-Only View */}
+        <div className="border-b border-slate-200 bg-slate-50 px-6 py-2 flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setActiveTab('anuncio')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              activeTab === 'anuncio'
+                ? 'bg-[#0B1F3A] text-white'
+                : 'text-slate-600 hover:bg-slate-200/70'
+            }`}
+          >
+            <FileText className="h-3.5 w-3.5" />
+            <span>Anuncio Comercial</span>
+          </button>
 
-          {/* Anuncio Comercial */}
-          <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
-            <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
-                Anuncio Inmobiliario
-              </span>
-              <div className="flex flex-wrap items-center gap-2">
-                <button
-                  type="button"
-                  onClick={() => void copyText(record.title, 'title')}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+          <button
+            type="button"
+            onClick={() => setActiveTab('whatsapp')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              activeTab === 'whatsapp'
+                ? 'bg-emerald-600 text-white'
+                : 'text-slate-600 hover:bg-slate-200/70'
+            }`}
+          >
+            <MessageCircle className="h-3.5 w-3.5" />
+            <span>Mensaje WhatsApp</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('meta')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              activeTab === 'meta'
+                ? 'bg-[#DC1C2E] text-white'
+                : 'text-slate-600 hover:bg-slate-200/70'
+            }`}
+          >
+            <Megaphone className="h-3.5 w-3.5" />
+            <span>Campaña Meta Ads</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('ficha')}
+            className={`inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              activeTab === 'ficha'
+                ? 'bg-[#0B1F3A] text-white'
+                : 'text-slate-600 hover:bg-slate-200/70'
+            }`}
+          >
+            <Building2 className="h-3.5 w-3.5" />
+            <span>Ficha Técnica</span>
+          </button>
+        </div>
+
+        {/* Scrollable Content */}
+        <div className="flex-1 overflow-y-auto p-6 select-text">
+          {activeTab === 'ficha' && (
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+              {infoItems.map((item) => (
+                <div
+                  key={item.label}
+                  className="rounded-xl border border-slate-200 bg-slate-50/70 px-3 py-2"
                 >
-                  {copiedBlock === 'title' ? (
-                    <Check className="h-3 w-3 text-emerald-600" />
-                  ) : (
-                    <Copy className="h-3 w-3" />
-                  )}
-                  <span>Copiar título</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => void copyText(record.plainText, 'ad')}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#0B1F3A] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#132f57]"
-                >
-                  {copiedBlock === 'ad' ? (
-                    <Check className="h-3 w-3" />
-                  ) : (
-                    <Copy className="h-3 w-3" />
-                  )}
-                  <span>{copiedBlock === 'ad' ? 'Copiado' : 'Copiar anuncio'}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => void exportAdToDocx(record.title, record.sections)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  <Download className="h-3 w-3 text-blue-600" />
-                  <span>Word</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => exportAdToPdf(record.title, record.sections)}
-                  className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
-                >
-                  <Download className="h-3 w-3 text-red-600" />
-                  <span>PDF</span>
-                </button>
-              </div>
-            </div>
-
-            <div className="p-5 space-y-4 text-slate-800">
-              <h4 className="text-sm sm:text-base font-extrabold text-[#0B1F3A]">
-                {record.title}
-              </h4>
-              {record.sections.map((section, idx) => (
-                <div key={idx} className="space-y-1.5">
-                  <h5 className="text-xs font-bold text-slate-900">
-                    {section.heading}
-                  </h5>
-                  {section.type === 'bullets' ? (
-                    <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm text-slate-700">
-                      {section.content.map((item, i) => (
-                        <li key={i}>{item}</li>
-                      ))}
-                    </ul>
-                  ) : (
-                    <div className="space-y-2">
-                      {section.content.map((para, i) => (
-                        <p
-                          key={i}
-                          className="text-xs sm:text-sm leading-relaxed text-slate-700 text-justify"
-                        >
-                          {para}
-                        </p>
-                      ))}
-                    </div>
-                  )}
+                  <span className="block text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                    {item.label}
+                  </span>
+                  <span className="block text-xs font-semibold text-slate-900 mt-0.5 break-words">
+                    {item.value}
+                  </span>
                 </div>
               ))}
             </div>
-          </div>
+          )}
 
-          {/* Mensaje de WhatsApp (si existe) */}
-          {record.whatsappMessage && (
+          {activeTab === 'anuncio' && (
             <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
-              <div className="border-b border-slate-200 bg-emerald-50/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-900">
-                  <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
-                  <span>Mensaje de WhatsApp</span>
+              <div className="border-b border-slate-200 bg-slate-50 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold uppercase tracking-wider text-slate-700">
+                  Anuncio Inmobiliario Guardado
                 </span>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
-                    onClick={() => void copyText(record.whatsappMessage!, 'wa')}
-                    className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                    onClick={() => void copyText(record.title, 'title')}
+                    className={`inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium ${
+                      copiedKeys.includes('title')
+                        ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                        : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+                    }`}
                   >
-                    {copiedBlock === 'wa' ? (
-                      <Check className="h-3 w-3" />
+                    {copiedKeys.includes('title') ? (
+                      <Check className="h-3 w-3 text-emerald-600" />
                     ) : (
                       <Copy className="h-3 w-3" />
                     )}
-                    <span>{copiedBlock === 'wa' ? 'Copiado' : 'Copiar WhatsApp'}</span>
+                    <span>{copiedKeys.includes('title') ? 'Título copiado' : 'Copiar título'}</span>
                   </button>
-                  <a
-                    href={`https://wa.me/?text=${encodeURIComponent(record.whatsappMessage)}`}
-                    target="_blank"
-                    rel="noreferrer"
+
+                  <button
+                    type="button"
+                    onClick={() => void copyText(record.plainText, 'ad')}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#0B1F3A] px-2.5 py-1 text-[11px] font-semibold text-white hover:bg-[#132f57]"
+                  >
+                    {copiedKeys.includes('ad') ? (
+                      <Check className="h-3 w-3 text-emerald-400" />
+                    ) : (
+                      <Copy className="h-3 w-3" />
+                    )}
+                    <span>{copiedKeys.includes('ad') ? 'Copiado' : 'Copiar anuncio'}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void exportAdToDocx(record.title, record.sections)}
                     className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
                   >
-                    <ExternalLink className="h-3 w-3 text-emerald-600" />
-                    <span>Abrir</span>
-                  </a>
+                    <Download className="h-3 w-3 text-blue-600" />
+                    <span>Word</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => exportAdToPdf(record.title, record.sections)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                  >
+                    <Download className="h-3 w-3 text-red-600" />
+                    <span>PDF</span>
+                  </button>
                 </div>
               </div>
-              <div className="p-4 bg-[#EFEAE2]">
-                <div className="rounded-xl bg-white p-4 shadow-xs border border-black/5">
-                  <pre className="whitespace-pre-wrap font-sans text-xs sm:text-sm leading-relaxed text-slate-800 break-words">
-                    {record.whatsappMessage}
-                  </pre>
-                </div>
+
+              <div className="p-5 space-y-4 text-slate-800">
+                <h4 className="text-sm sm:text-base font-extrabold text-[#0B1F3A]">
+                  {record.title}
+                </h4>
+                {record.sections.map((section, idx) => (
+                  <div key={idx} className="space-y-1.5">
+                    <h5 className="text-xs font-bold text-slate-900">
+                      {section.heading}
+                    </h5>
+                    {section.type === 'bullets' ? (
+                      <ul className="list-disc pl-5 space-y-1 text-xs sm:text-sm text-slate-700">
+                        {section.content.map((item, i) => (
+                          <li key={i}>{item}</li>
+                        ))}
+                      </ul>
+                    ) : (
+                      <div className="space-y-2">
+                        {section.content.map((para, i) => (
+                          <p
+                            key={i}
+                            className="text-xs sm:text-sm leading-relaxed text-slate-700 text-justify"
+                          >
+                            {para}
+                          </p>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                ))}
               </div>
             </div>
           )}
 
-          {/* Campaña Meta Ads (si existe) */}
-          {record.metaAds && (
-            <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
-              <div className="border-b border-slate-200 bg-red-50/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-red-900">
-                  <Megaphone className="h-3.5 w-3.5 text-[#DC1C2E]" />
-                  <span>Campaña Meta Ads ({record.metaAds.recommendedCTA})</span>
-                </span>
-                <button
-                  type="button"
-                  onClick={() => {
-                    const m = record.metaAds!;
-                    const txt = [
-                      'TEXTOS PRINCIPALES',
-                      ...m.primaryTexts.map((t, i) => `${i + 1}. ${t}`),
-                      '',
-                      'TÍTULOS',
-                      ...m.headlines.map((h, i) => `${i + 1}. ${h}`),
-                      '',
-                      'DESCRIPCIONES',
-                      ...m.descriptions.map((d, i) => `${i + 1}. ${d}`),
-                      '',
-                      `CTA: ${m.recommendedCTA}`,
-                    ].join('\n');
-                    void copyText(txt, 'meta');
-                  }}
-                  className="inline-flex items-center gap-1 rounded-lg bg-[#DC1C2E] px-3 py-1 text-[11px] font-semibold text-white hover:bg-[#b91525]"
-                >
-                  {copiedBlock === 'meta' ? (
-                    <Check className="h-3 w-3" />
-                  ) : (
-                    <Copy className="h-3 w-3" />
-                  )}
-                  <span>{copiedBlock === 'meta' ? 'Copiado' : 'Copiar campaña Meta'}</span>
-                </button>
-              </div>
-              <div className="p-4 space-y-3 text-xs text-slate-700">
-                <div>
-                  <strong className="text-slate-900 block mb-1">Textos Principales:</strong>
-                  <ol className="list-decimal pl-4 space-y-1">
-                    {record.metaAds.primaryTexts.map((t, i) => (
-                      <li key={i}>{t}</li>
-                    ))}
-                  </ol>
-                </div>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                  <div>
-                    <strong className="text-slate-900 block mb-1">Títulos:</strong>
-                    <ol className="list-decimal pl-4 space-y-0.5">
-                      {record.metaAds.headlines.map((h, i) => (
-                        <li key={i}>{h}</li>
-                      ))}
-                    </ol>
+          {activeTab === 'whatsapp' && (
+            record.whatsappMessage ? (
+              <div className="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+                <div className="border-b border-slate-200 bg-emerald-50/70 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-emerald-900">
+                    <MessageCircle className="h-3.5 w-3.5 text-emerald-600" />
+                    <span>Mensaje de WhatsApp Guardado</span>
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => void copyText(record.whatsappMessage!, 'wa')}
+                      className="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1 text-[11px] font-semibold text-white hover:bg-emerald-700"
+                    >
+                      {copiedKeys.includes('wa') ? (
+                        <Check className="h-3 w-3" />
+                      ) : (
+                        <Copy className="h-3 w-3" />
+                      )}
+                      <span>{copiedKeys.includes('wa') ? 'Copiado' : 'Copiar WhatsApp'}</span>
+                    </button>
+                    <a
+                      href={`https://wa.me/?text=${encodeURIComponent(record.whatsappMessage)}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700 hover:bg-slate-50"
+                    >
+                      <ExternalLink className="h-3 w-3 text-emerald-600" />
+                      <span>Abrir</span>
+                    </a>
                   </div>
-                  <div>
-                    <strong className="text-slate-900 block mb-1">Descripciones:</strong>
-                    <ol className="list-decimal pl-4 space-y-0.5">
-                      {record.metaAds.descriptions.map((d, i) => (
-                        <li key={i}>{d}</li>
-                      ))}
-                    </ol>
+                </div>
+                <div className="p-4 bg-[#EFEAE2]">
+                  <div className="rounded-xl bg-white p-4 shadow-xs border border-black/5">
+                    <pre className="whitespace-pre-wrap font-sans text-xs sm:text-sm leading-relaxed text-slate-800 break-words">
+                      {record.whatsappMessage}
+                    </pre>
                   </div>
                 </div>
               </div>
-            </div>
+            ) : (
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center text-sm text-slate-500">
+                Este registro aún no tiene un mensaje de WhatsApp guardado.
+              </div>
+            )
+          )}
+
+          {activeTab === 'meta' && (
+            hasMeta && record.metaAds ? (
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2.5">
+                  <span className="text-xs font-bold text-[#0B1F3A]">
+                    Campaña Meta Ads Guardada · CTA: {record.metaAds.recommendedCTA}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const m = record.metaAds!;
+                      const txt = [
+                        'TEXTOS PRINCIPALES',
+                        ...m.primaryTexts.map((t, i) => `${i + 1}. ${t}`),
+                        '',
+                        'TÍTULOS',
+                        ...m.headlines.map((h, i) => `${i + 1}. ${h}`),
+                        '',
+                        'DESCRIPCIONES',
+                        ...m.descriptions.map((d, i) => `${i + 1}. ${d}`),
+                        '',
+                        `CTA: ${m.recommendedCTA}`,
+                      ].join('\n');
+                      void copyText(txt, 'meta-all');
+                    }}
+                    className="inline-flex items-center gap-1 rounded-lg bg-[#DC1C2E] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#b91525]"
+                  >
+                    {copiedKeys.includes('meta-all') ? (
+                      <Check className="h-3.5 w-3.5" />
+                    ) : (
+                      <Copy className="h-3.5 w-3.5" />
+                    )}
+                    <span>
+                      {copiedKeys.includes('meta-all') ? 'Campaña copiada' : 'Copiar toda la campaña'}
+                    </span>
+                  </button>
+                </div>
+
+                {/* Textos Principales */}
+                <div className="rounded-xl border border-slate-200 p-4 space-y-2.5">
+                  <h4 className="text-xs font-bold text-[#0B1F3A]">TEXTOS PRINCIPALES (5)</h4>
+                  {record.metaAds.primaryTexts.map((t, i) => {
+                    const k = `meta-p-${i}`;
+                    return (
+                      <div key={k} className="rounded-lg bg-slate-50 p-3 flex items-start justify-between gap-3">
+                        <p className="text-xs text-slate-800 whitespace-pre-wrap flex-1">
+                          <strong>{i + 1}.</strong> {t}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => void copyText(t, k)}
+                          className={`shrink-0 inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold ${
+                            copiedKeys.includes(k)
+                              ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                              : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                          }`}
+                        >
+                          {copiedKeys.includes(k) ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                          <span>{copiedKeys.includes(k) ? 'Copiado' : 'Copiar'}</span>
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  {/* Títulos */}
+                  <div className="rounded-xl border border-slate-200 p-4 space-y-2">
+                    <h4 className="text-xs font-bold text-[#0B1F3A]">TÍTULOS (5)</h4>
+                    {record.metaAds.headlines.map((h, i) => {
+                      const k = `meta-h-${i}`;
+                      return (
+                        <div key={k} className="rounded-lg bg-slate-50 px-3 py-2 flex items-center justify-between gap-2">
+                          <span className="text-xs text-slate-800">
+                            <strong>{i + 1}.</strong> {h}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void copyText(h, k)}
+                            className={`shrink-0 inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold ${
+                              copiedKeys.includes(k)
+                                ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            {copiedKeys.includes(k) ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                            <span>{copiedKeys.includes(k) ? 'Copiado' : 'Copiar'}</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Descripciones */}
+                  <div className="rounded-xl border border-slate-200 p-4 space-y-2">
+                    <h4 className="text-xs font-bold text-[#0B1F3A]">DESCRIPCIONES (5)</h4>
+                    {record.metaAds.descriptions.map((d, i) => {
+                      const k = `meta-d-${i}`;
+                      return (
+                        <div key={k} className="rounded-lg bg-slate-50 px-3 py-2 flex items-center justify-between gap-2">
+                          <span className="text-xs text-slate-800">
+                            <strong>{i + 1}.</strong> {d}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => void copyText(d, k)}
+                            className={`shrink-0 inline-flex items-center gap-1 rounded-lg border px-2 py-1 text-[11px] font-semibold ${
+                              copiedKeys.includes(k)
+                                ? 'border-emerald-300 bg-emerald-50 text-emerald-700'
+                                : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-100'
+                            }`}
+                          >
+                            {copiedKeys.includes(k) ? <Check className="h-3 w-3" /> : <Copy className="h-3 w-3" />}
+                            <span>{copiedKeys.includes(k) ? 'Copiado' : 'Copiar'}</span>
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              <div className="rounded-2xl border border-slate-200 bg-slate-50 p-8 text-center space-y-3">
+                <p className="text-sm text-slate-500">
+                  Este registro aún no tiene una campaña de Meta Ads guardada.
+                </p>
+                {onLaunchMetaAds && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose();
+                      onLaunchMetaAds(record);
+                    }}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#DC1C2E] px-4 py-2 text-xs font-semibold text-white hover:bg-[#b91525]"
+                  >
+                    <Megaphone className="h-3.5 w-3.5" />
+                    <span>Generar campaña Meta Ads ahora</span>
+                  </button>
+                )}
+              </div>
+            )
           )}
         </div>
       </div>
