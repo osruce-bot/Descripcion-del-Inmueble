@@ -1354,7 +1354,7 @@ export default function App() {
         </div>
 
         <div className={activeWindow === 'meta' ? 'block' : 'hidden'}>
-          <MetaAdsWindow ref={metaAdsRef} onStatusChange={setMetaAdsStatus} />
+          <MetaAdsWindow ref={metaAdsRef} records={records} onStatusChange={setMetaAdsStatus} />
         </div>
 
         <div className={activeWindow === 'whatsapp' ? 'block' : 'hidden'}>
@@ -2299,6 +2299,13 @@ export default function App() {
         record={viewingRecord}
         onClose={() => setViewingRecord(null)}
         onEdit={handleLoadRecord}
+        onLaunchMetaAds={(rec) => {
+          handleLoadRecord(rec);
+          setTimeout(() => {
+            syncCurrentPropertyToMetaAds();
+            setActiveWindow('meta');
+          }, 0);
+        }}
       />
 
       <CrmSyncModal

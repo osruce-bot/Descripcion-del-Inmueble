@@ -5,6 +5,7 @@ import {
   Copy,
   Download,
   ExternalLink,
+  Megaphone,
   MessageCircle,
   Pencil,
   X,
@@ -18,12 +19,14 @@ interface RecordDetailModalProps {
   record: PropertyRecord | null;
   onClose: () => void;
   onEdit: (record: PropertyRecord) => void;
+  onLaunchMetaAds?: (record: PropertyRecord) => void;
 }
 
 export default function RecordDetailModal({
   record,
   onClose,
   onEdit,
+  onLaunchMetaAds,
 }: RecordDetailModalProps) {
   const [copiedBlock, setCopiedBlock] = useState<'ad' | 'wa' | 'title' | null>(null);
 
@@ -121,6 +124,19 @@ export default function RecordDetailModal({
           </div>
 
           <div className="flex items-center gap-2 shrink-0">
+            {onLaunchMetaAds && (
+              <button
+                type="button"
+                onClick={() => {
+                  onClose();
+                  onLaunchMetaAds(record);
+                }}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#DC1C2E] hover:bg-[#b91525] px-3 py-1.5 text-xs font-semibold text-white transition"
+              >
+                <Megaphone className="h-3.5 w-3.5" />
+                <span>Meta Ads</span>
+              </button>
+            )}
             <button
               type="button"
               onClick={() => {

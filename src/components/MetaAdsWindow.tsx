@@ -4,18 +4,19 @@ import {
   Check,
   Copy,
   CopyPlus,
+  Database,
   History,
-  Link2,
   Loader2,
   Megaphone,
   Plus,
   RefreshCw,
   Save,
   Search,
-  Sparkles,
   Trash2,
   X,
 } from 'lucide-react';
+import type { PropertyRecord } from '../types';
+import { calculateAntiguedad } from '../utils/antiguedad';
 
 export interface MetaPropertySummary {
   codigo: string;
@@ -67,6 +68,7 @@ export interface MetaAdsWindowHandle {
 }
 
 interface MetaAdsWindowProps {
+  records: PropertyRecord[];
   onStatusChange?: (status: 'idle' | 'loading' | 'ready') => void;
 }
 
@@ -128,14 +130,13 @@ const SUMMARY_FIELDS: Array<{ key: keyof MetaPropertySummary; label: string }> =
 const LOCAL_CAMPAIGNS_KEY = 'meta_ads_campaigns_v1';
 
 const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
-  function MetaAdsWindow({ onStatusChange }, ref) {
-    const [url, setUrl] = useState('');
+  function MetaAdsWindow({ records, onStatusChange }, ref) {
+    const [selectedHistoryId, setSelectedHistoryId] = useState('');
     const [rawDescription, setRawDescription] = useState('');
     const [summary, setSummary] = useState<MetaPropertySummary>(EMPTY_SUMMARY);
     const [tone, setTone] = useState('Profesional y persuasivo');
     const [useEmojis, setUseEmojis] = useState(false);
 
-    const [isExtracting, setIsExtracting] = useState(false);
     const [isGenerating, setIsGenerating] = useState(false);
     const [regenKey, setRegenKey] = useState<string | null>(null);
     const [error, setError] = useState<string | null>(null);
@@ -170,10 +171,55 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
           ),
         }));
         if (data.rawDescription) setRawDescription(data.rawDescription);
-        if (data.url) setUrl(data.url);
         setError(null);
       },
     }));
+
+    function handleSelectHistoryRecord(recordId: string) {
+      setSelectedHistoryId(recordId);
+      const rec = records.find((r) => r.id === recordId);
+      if (!rec) return;
+
+      const areaParts = [
+        rec.areaTotal ? `Total: ${rec.areaTotal} m²` : null,
+        rec.areaTechada ? `Techada: ${rec.areaTechada} m²` : null,
+        rec.areaLibre ? `Libre: ${rec.areaLibre} m²` : null,
+      ].filter(Boolean);
+
+      const condParts = [
+        rec.mascotas ? `Mascotas: ${rec.mascotas}` : null,
+        rec.cuartoBanoServicio ? `Cuarto y baño de servicio: ${rec.cuartoBanoServicio}` : null,
+        rec.piso ? `Piso: ${rec.piso}` : null,
+        rec.ascensores ? `Ascensores: ${rec.ascensores}` : null,
+        rec.estadoAmoblado
+          ? `Amoblado: ${rec.estadoAmoblado}${rec.amobladoDetalle ? ` (${rec.amobladoDetalle})` : ''}`
+          : null,
+      ].filter(Boolean);
+
+      setSummary({
+        ...EMPTY_SUMMARY,
+        codigo: rec.adId || '',
+        tipoInmueble: rec.tipoInmueble || rec.metadata?.tipoInmueble || '',
+        operacion: rec.operacion || rec.metadata?.operacion || '',
+        distritoUbicacion: rec.district || rec.metadata?.distrito || '',
+        precioMoneda: rec.precio
+          ? `${rec.moneda === 'PEN' ? 'S/' : 'USD'} ${rec.precio}`
+          : '',
+        areas: areaParts.join(' · ') || rec.metadata?.areaTotal || '',
+        dormitorios: rec.habitaciones || rec.metadata?.habitaciones || '',
+        banos: rec.banos || rec.metadata?.banos || '',
+        estacionamientos: rec.cocheras || rec.metadata?.cocheras || '',
+        antiguedad:
+          calculateAntiguedad(rec.anioConstruccion || rec.antiguedad).label || '',
+        areasComunes:
+          rec.tieneAreasComunes === 'Sí'
+            ? rec.areasComunesDetalle || 'Sí'
+            : rec.tieneAreasComunes || '',
+        condiciones: condParts.join(' · '),
+      });
+      setRawDescription(rec.plainText || rec.rawInput || '');
+      setError(null);
+    }
 
     async function loadCampaigns() {
       try {
@@ -194,43 +240,6 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
         if (cached) setCampaigns(JSON.parse(cached) as MetaCampaignRecord[]);
       } catch {
         setCampaigns([]);
-      }
-    }
-
-    async function handleExtract() {
-      const cleanUrl = url.trim();
-      if (!cleanUrl) {
-        setError('Ingresa el enlace del anuncio inmobiliario.');
-        return;
-      }
-      setError(null);
-      setIsExtracting(true);
-      try {
-        const res = await fetch('/api/meta-ads', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({ action: 'extract', url: cleanUrl }),
-        });
-        const data = (await res.json()) as {
-          summary?: MetaPropertySummary;
-          error?: string;
-        };
-        if (!res.ok) {
-          throw new Error(data.error || 'No se pudo extraer información del enlace.');
-        }
-        if (data.summary) {
-          setSummary(data.summary);
-          setShowSummaryFields(true);
-        }
-      } catch (err) {
-        setError(
-          err instanceof Error
-            ? err.message
-            : 'No se pudo abrir el enlace. Pega la descripción manualmente.'
-        );
-      } finally {
-        setIsExtracting(false);
       }
     }
 
@@ -366,7 +375,7 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
         operacion: summary.operacion,
         distrito: summary.distritoUbicacion,
         precio: summary.precioMoneda,
-        url: url.trim(),
+        url: '',
         tone,
         useEmojis,
         summary,
@@ -412,7 +421,7 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
       setActiveCampaignId(asDuplicate ? null : c.id);
       setActiveRepoPath(asDuplicate ? undefined : c.repoPath);
       setActiveSha(asDuplicate ? undefined : c.sha);
-      setUrl(c.url || '');
+      setSelectedHistoryId('');
       setRawDescription(c.rawDescription || '');
       setSummary({ ...EMPTY_SUMMARY, ...c.summary });
       setTone(c.tone || 'Profesional y persuasivo');
@@ -450,7 +459,7 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
       setActiveCampaignId(null);
       setActiveRepoPath(undefined);
       setActiveSha(undefined);
-      setUrl('');
+      setSelectedHistoryId('');
       setRawDescription('');
       setSummary(EMPTY_SUMMARY);
       setPrimaryTexts([]);
@@ -616,31 +625,31 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
             <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm space-y-4">
               <div>
                 <label className="flex items-center gap-1.5 text-xs font-bold text-slate-700 mb-1.5">
-                  <Link2 className="h-3.5 w-3.5 text-[#DC1C2E]" />
-                  <span>Enlace del inmueble (RE/MAX Perú, Urbania, Adondevivir, etc.)</span>
+                  <Database className="h-3.5 w-3.5 text-[#DC1C2E]" />
+                  <span>Cargar inmueble desde Historial de Registros</span>
                 </label>
-                <div className="flex gap-2">
-                  <input
-                    type="url"
-                    value={url}
-                    onChange={(e) => setUrl(e.target.value)}
-                    placeholder="https://..."
-                    className="flex-1 rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
-                  />
-                  <button
-                    type="button"
-                    disabled={isExtracting}
-                    onClick={() => void handleExtract()}
-                    className="shrink-0 inline-flex items-center gap-1.5 rounded-xl bg-[#0B1F3A] px-3 py-2 text-xs font-semibold text-white hover:bg-[#132f57] disabled:opacity-60 transition"
-                  >
-                    {isExtracting ? (
-                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                    ) : (
-                      <Sparkles className="h-3.5 w-3.5" />
-                    )}
-                    <span>Extraer información</span>
-                  </button>
-                </div>
+                <select
+                  value={selectedHistoryId}
+                  onChange={(e) => handleSelectHistoryRecord(e.target.value)}
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3 py-2.5 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                >
+                  <option value="">
+                    {records.length > 0
+                      ? 'Seleccionar un registro guardado...'
+                      : 'No hay registros guardados todavía'}
+                  </option>
+                  {records.map((rec) => (
+                    <option key={rec.id} value={rec.id}>
+                      {[
+                        rec.adId || null,
+                        rec.district || rec.metadata?.distrito || null,
+                        rec.title,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div>
@@ -756,9 +765,9 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
                   Genera tu campaña de Meta Ads (15 alternativas)
                 </h3>
                 <p className="mt-1.5 text-sm text-slate-500 max-w-md mx-auto">
-                  Pega la URL o usa la data del inmueble para obtener 5 textos
-                  principales, 5 títulos, 5 descripciones y la llamada a la acción
-                  recomendada para Facebook e Instagram.
+                  Selecciona un registro de tu historial o usa la data ya cargada para
+                  obtener 5 textos principales, 5 títulos, 5 descripciones y la llamada a
+                  la acción recomendada para Facebook e Instagram.
                 </p>
               </div>
             )}
