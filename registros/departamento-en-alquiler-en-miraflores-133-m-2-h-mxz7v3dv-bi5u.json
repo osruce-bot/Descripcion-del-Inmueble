@@ -1,7 +1,7 @@
 {
   "id": "mxz7v3dv-bi5u",
   "createdAt": "2026-12-22T21:29:11.395Z",
-  "updatedAt": "2026-12-22T22:31:36.770Z",
+  "updatedAt": "2026-12-23T11:39:04.868Z",
   "title": "DEPARTAMENTO EN ALQUILER EN MIRAFLORES | 133 M² | 2 HAB. | 2.5 BAÑOS | 2 COCHERAS",
   "sections": [
     {
@@ -93,5 +93,32 @@
   "suitePropertyId": "prop-1797584119439",
   "esConstructora": false,
   "omitirCertificadoVencido": false,
-  "repoPath": "registros/departamento-en-alquiler-en-miraflores-133-m-2-h-mxz7v3dv-bi5u.json"
+  "repoPath": "registros/departamento-en-alquiler-en-miraflores-133-m-2-h-mxz7v3dv-bi5u.json",
+  "metaAds": {
+    "tone": "Profesional y persuasivo",
+    "useEmojis": false,
+    "primaryTexts": [
+      "Vive en una de las mejores zonas de Miraflores con este departamento flat totalmente amueblado de 133 m², ubicado cerca de parques y centros comerciales para un estilo de vida cómodo y conectado. Escríbenos por WhatsApp y agenda tu visita hoy mismo.",
+      "Disfruta de la máxima comodidad en este departamento de 133 m² con sala comedor integrada, balcón, cocina abierta, estudio, ventanas antirruido y dos cocheras lineales. Contacta con nosotros por WhatsApp para coordinar una visita.",
+      "Aprovecha esta excelente oportunidad de alquiler en Miraflores a USD 1650 por un departamento amplio de 133 m², dos dormitorios, cuarto y baño de servicio, y vigilancia 24/7. Envíanos un mensaje por WhatsApp para más detalles y visitas.",
+      "Este departamento destaca por sus ventanas antirruido en todo el inmueble, walking clóset en la habitación principal, 2.5 baños y 100% amoblado para mudarte de inmediato. Escríbenos a nuestro WhatsApp y agenda una visita guiada.",
+      "Encuentra tu próximo hogar en Miraflores con este departamento flat de 133 m², dos cocheras y ubicación estratégica. No pierdas la oportunidad, comunícate ahora mismo por WhatsApp para apartar tu cita y conocer la propiedad."
+    ],
+    "headlines": [
+      "Alquiler de departamento en Miraflores",
+      "Flat amueblado de 133 m² en Miraflores",
+      "Departamento con 2 cocheras en Miraflores",
+      "Amplio departamento de 2 habitaciones",
+      "Agenda tu visita por WhatsApp hoy"
+    ],
+    "descriptions": [
+      "USD 1650 al mes",
+      "133 m² techados",
+      "2 habitaciones y 2.5 baños",
+      "Incluye 2 cocheras",
+      "Ventanas antirruido"
+    ],
+    "recommendedCTA": "Enviar mensaje de WhatsApp",
+    "updatedAt": "2026-12-23T11:39:04.867Z"
+  }
 }
