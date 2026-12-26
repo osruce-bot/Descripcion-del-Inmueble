@@ -1,50 +1,18 @@
 {
   "id": "42ee8f37-65cf-4541-8f2a-d3a8e1e265f0",
   "createdAt": "2026-12-26T11:13:59.552Z",
-  "updatedAt": "2026-12-26T12:00:36.744Z",
-  "title": "TERRENO EN VENTA EN SAN ANTONIO | 309 M²",
-  "sections": [
-    {
-      "heading": "DESCRIPCIÓN DETALLADA",
-      "content": [
-        "Excelente oportunidad para desarrollar un proyecto vacacional o de descanso a pocos minutos del mar, ubicado en una zona residencial exclusiva y de alta demanda en el sur chico. Este terreno ofrece amplitud y versatilidad para diseñar la casa de playa o de campo ideal, adaptándose a las necesidades de distribución y paisajismo que busca para su familia.",
-        "El entorno destaca por su tranquilidad y completa seguridad, brindando un ambiente propicio para el esparcimiento y la desconexión fuera de la ciudad. Su ubicación estratégica facilita el acceso rápido hacia las playas y principales puntos comerciales de la zona sur."
-      ]
-    },
-    {
-      "heading": "CARACTERÍSTICAS PRINCIPALES",
-      "content": [
-        "Área total de terreno: 309 m²",
-        "Tipo de operación: Venta",
-        "Estacionamientos: 0",
-        "Depósitos: 0"
-      ]
-    },
-    {
-      "heading": "IDEAL PARA",
-      "content": [
-        "Familias que buscan construir una residencia de descanso o verano personalizada, con espacio suficiente para áreas verdes, terraza y piscina. Una alternativa excelente para quienes valoran la seguridad, la privacidad y un entorno natural cerca de la costa. Solicite más información o coordine una visita con el equipo comercial."
-      ]
-    }
-  ],
-  "plainText": "TERRENO EN VENTA EN SAN ANTONIO | 309 M²\n\nDESCRIPCIÓN DETALLADA\nExcelente oportunidad para desarrollar un proyecto vacacional o de descanso a pocos minutos del mar, ubicado en una zona residencial exclusiva y de alta demanda en el sur chico. Este terreno ofrece amplitud y versatilidad para diseñar la casa de playa o de campo ideal, adaptándose a las necesidades de distribución y paisajismo que busca para su familia.\nEl entorno destaca por su tranquilidad y completa seguridad, brindando un ambiente propicio para el esparcimiento y la desconexión fuera de la ciudad. Su ubicación estratégica facilita el acceso rápido hacia las playas y principales puntos comerciales de la zona sur.\n\nCARACTERÍSTICAS PRINCIPALES\nÁrea total de terreno: 309 m²\nTipo de operación: Venta\nEstacionamientos: 0\nDepósitos: 0\n\nIDEAL PARA\nFamilias que buscan construir una residencia de descanso o verano personalizada, con espacio suficiente para áreas verdes, terraza y piscina. Una alternativa excelente para quienes valoran la seguridad, la privacidad y un entorno natural cerca de la costa. Solicite más información o coordine una visita con el equipo comercial.",
-  "sources": [
-    {
-      "title": "Ubicación general - Condominio Los Andenes de San Antonio",
-      "url": "https://www.mapcarta.com/es/14124578018",
-      "note": "Referencia de ubicación en el distrito de San Antonio, provincia de Cañete"
-    }
-  ],
+  "updatedAt": "2026-12-26T12:00:35.270Z",
+  "title": "Terreno en San Antonio - Arturo Carvallo Freire",
+  "sections": [],
+  "plainText": "",
+  "sources": [],
   "metadata": {
     "operacion": "Venta",
     "tipoInmueble": "Terreno",
     "distrito": "San Antonio",
     "areaTotal": "309 m²",
-    "habitaciones": "",
-    "banos": "",
     "cocheras": "0",
-    "depositos": "0",
-    "esConstructora": false
+    "depositos": "0"
   },
   "rawInput": "",
   "exactAddress": "Condominio Los Andenes De San Antonio",
@@ -86,7 +54,7 @@
       "Contáctanos por WhatsApp"
     ],
     "recommendedCTA": "Enviar mensaje de WhatsApp",
-    "updatedAt": "2026-12-26T12:00:36.745Z"
+    "updatedAt": "2026-12-26T12:00:35.270Z"
   },
   "esConstructora": false,
   "omitirCertificadoVencido": false,
