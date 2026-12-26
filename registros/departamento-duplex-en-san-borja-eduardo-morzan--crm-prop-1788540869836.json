@@ -1,20 +1,60 @@
 {
   "id": "crm-prop-1788540869836",
   "createdAt": "2026-12-26T11:57:22.085Z",
-  "updatedAt": "2026-12-26T11:58:29.213Z",
-  "title": "Departamento duplex en San Borja - Eduardo Morzan Belaunde",
-  "sections": [],
-  "plainText": "",
-  "sources": [],
+  "updatedAt": "2026-12-26T11:58:28.194Z",
+  "title": "DEPARTAMENTO DUPLEX EN VENTA EN SAN BORJA | 296 M² | 3 HAB. | 3.5 BAÑOS | 2 COCHERAS",
+  "sections": [
+    {
+      "heading": "DESCRIPCIÓN DETALLADA",
+      "type": "paragraphs",
+      "content": [
+        "Amplio departamento dúplex ubicado en el tercer piso de un edificio con ascensor en el distrito de San Borja. Su diseño interior destaca por una excelente integración de espacios y una generosa área libre que aporta gran iluminación natural a los ambientes principales.",
+        "La propiedad cuenta con una distribución funcional que incluye tres habitaciones, cuarto y baño de servicio, además de un depósito y dos cocheras. Su ubicación estratégica en una zona residencial consolidada permite acceder con facilidad a centros comerciales, instituciones educativas, centros de salud y áreas verdes del entorno."
+      ]
+    },
+    {
+      "heading": "CARACTERÍSTICAS PRINCIPALES",
+      "type": "bullets",
+      "content": [
+        "Área total: 296 m²",
+        "Área techada: 196 m²",
+        "Área libre: 100 m²",
+        "Distribución: Departamento dúplex sin amoblar",
+        "Habitaciones: 3",
+        "Baños: 3.5 (incluye baño de visita)",
+        "Estacionamientos: 2 cocheras",
+        "Depósitos: 1 depósito",
+        "Ubicación: Piso 3 con ascensor",
+        "Antigüedad: 19 años (año de construcción 2007)",
+        "Servicios: Cuarto y baño de servicio",
+        "Condiciones adicionales: Se aceptan mascotas"
+      ]
+    },
+    {
+      "heading": "IDEAL PARA",
+      "content": [
+        "Familias que buscan amplitud, comodidad y espacios al aire libre en una ubicación céntrica y residencial. El inmueble se adapta perfectamente a quienes valoran contar con áreas independientes de servicio, depósito y estacionamientos propios. Lo invitamos a coordinar una visita para conocer en detalle la distribución y los beneficios de esta propiedad."
+      ]
+    }
+  ],
+  "plainText": "DEPARTAMENTO DUPLEX EN VENTA EN SAN BORJA | 296 M² | 3 HAB. | 3.5 BAÑOS | 2 COCHERAS\n\nDESCRIPCIÓN DETALLADA\nAmplio departamento dúplex ubicado en el tercer piso de un edificio con ascensor en el distrito de San Borja. Su diseño interior destaca por una excelente integración de espacios y una generosa área libre que aporta gran iluminación natural a los ambientes principales.\nLa propiedad cuenta con una distribución funcional que incluye tres habitaciones, cuarto y baño de servicio, además de un depósito y dos cocheras. Su ubicación estratégica en una zona residencial consolidada permite acceder con facilidad a centros comerciales, instituciones educativas, centros de salud y áreas verdes del entorno.\n\nCARACTERÍSTICAS PRINCIPALES\n• Área total: 296 m²\n• Área techada: 196 m²\n• Área libre: 100 m²\n• Distribución: Departamento dúplex sin amoblar\n• Habitaciones: 3\n• Baños: 3.5 (incluye baño de visita)\n• Estacionamientos: 2 cocheras\n• Depósitos: 1 depósito\n• Ubicación: Piso 3 con ascensor\n• Antigüedad: 19 años (año de construcción 2007)\n• Servicios: Cuarto y baño de servicio\n• Condiciones adicionales: Se aceptan mascotas\n\nIDEAL PARA\nFamilias que buscan amplitud, comodidad y espacios al aire libre en una ubicación céntrica y residencial. El inmueble se adapta perfectamente a quienes valoran contar con áreas independientes de servicio, depósito y estacionamientos propios. Lo invitamos a coordinar una visita para conocer en detalle la distribución y los beneficios de esta propiedad.",
+  "sources": [
+    {
+      "title": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org",
+      "note": "Referencias y distancias verificadas en el entorno del distrito de San Borja"
+    }
+  ],
   "metadata": {
     "operacion": "Venta",
-    "tipoInmueble": "Departamento Duplex",
+    "tipoInmueble": "Departamento",
     "distrito": "San Borja",
     "areaTotal": "296 m²",
     "habitaciones": "3",
     "banos": "3.5",
     "cocheras": "2",
-    "depositos": "0"
+    "depositos": "1",
+    "esConstructora": false
   },
   "rawInput": "",
   "exactAddress": "Jr. Trinidad 277 Dpto 302",
@@ -32,13 +72,16 @@
   "banos": "3.5",
   "cocheras": "2",
   "depositos": "01",
+  "tieneAreasComunes": "No",
+  "ascensores": "1",
+  "estadoAmoblado": "Sin amoblar",
+  "cuartoBanoServicio": "Sí",
+  "piso": "3",
+  "mascotas": "Sí",
   "adId": "1193198",
   "ownerName": "Eduardo Morzan Belaunde",
   "suiteLinked": true,
   "suitePropertyId": "prop-1788540869836",
-  "esConstructora": false,
-  "omitirCertificadoVencido": false,
-  "repoPath": "registros/departamento-duplex-en-san-borja-eduardo-morzan--crm-prop-1788540869836.json",
   "metaAds": {
     "tone": "Profesional y persuasivo",
     "useEmojis": false,
@@ -64,6 +107,9 @@
       "Escríbenos por WhatsApp"
     ],
     "recommendedCTA": "Enviar mensaje de WhatsApp",
-    "updatedAt": "2026-12-26T11:58:29.213Z"
-  }
+    "updatedAt": "2026-12-26T11:58:28.191Z"
+  },
+  "esConstructora": false,
+  "omitirCertificadoVencido": false,
+  "repoPath": "registros/departamento-duplex-en-san-borja-eduardo-morzan--crm-prop-1788540869836.json"
 }
