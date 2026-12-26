@@ -1,36 +1,105 @@
 {
   "id": "8689f90d-9047-4fcf-91a0-7d10df9fb31a",
   "createdAt": "2026-12-26T10:58:51.997Z",
-  "updatedAt": "2026-12-26T10:58:51.997Z",
-  "title": "Departamento flat en La Molina - Arturo Pineda",
-  "sections": [],
-  "plainText": "",
-  "rawInput": "",
+  "updatedAt": "2026-12-26T11:01:25.475Z",
+  "title": "DEPARTAMENTO FLAT EN VENTA EN LA MOLINA | 209 M² | 3 HAB. | 3.5 BAÑOS | 2 COCHERAS",
+  "sections": [
+    {
+      "heading": "DESCRIPCIÓN DETALLADA",
+      "type": "paragraphs",
+      "content": [
+        "Amplio y moderno departamento flat de 209 m² totales, diseñado para ofrecer comodidad y funcionalidad en cada uno de sus espacios. Cuenta con una excelente distribución que integra áreas techadas de 153 m² y una acogedora área libre de 56 m².",
+        "Ubicado en una zona residencial de La Molina, el inmueble se encuentra a pocos minutos de parques, centros comerciales, instituciones educativas y centros de salud, facilitando el acceso a servicios esenciales del distrito."
+      ]
+    },
+    {
+      "heading": "CARACTERÍSTICAS PRINCIPALES",
+      "type": "bullets",
+      "content": [
+        "Área total: 209 m²",
+        "Área techada: 153 m²",
+        "Área libre: 56 m²",
+        "Habitaciones: 3",
+        "Baños: 3.5",
+        "Estacionamientos: 2",
+        "Depósitos: 1",
+        "Antigüedad: 5 años (construcción del 2021)"
+      ]
+    },
+    {
+      "heading": "IDEAL PARA",
+      "content": [
+        "Familias que buscan amplitud, iluminación natural y espacios libres privados sin salir de casa. Su ubicación estratégica en La Molina permite disfrutar de un entorno residencial tranquilo, con cercanía a colegios, universidades y supermercados. Coordinemos una visita para conocer la distribución y los beneficios de esta propiedad."
+      ]
+    }
+  ],
+  "plainText": "DEPARTAMENTO FLAT EN VENTA EN LA MOLINA | 209 M² | 3 HAB. | 3.5 BAÑOS | 2 COCHERAS\n\nDESCRIPCIÓN DETALLADA\nAmplio y moderno departamento flat de 209 m² totales, diseñado para ofrecer comodidad y funcionalidad en cada uno de sus espacios. Cuenta con una excelente distribución que integra áreas techadas de 153 m² y una acogedora área libre de 56 m².\nUbicado en una zona residencial de La Molina, el inmueble se encuentra a pocos minutos de parques, centros comerciales, instituciones educativas y centros de salud, facilitando el acceso a servicios esenciales del distrito.\n\nCARACTERÍSTICAS PRINCIPALES\n• Área total: 209 m²\n• Área techada: 153 m²\n• Área libre: 56 m²\n• Habitaciones: 3\n• Baños: 3.5\n• Estacionamientos: 2\n• Depósitos: 1\n• Antigüedad: 5 años (construcción del 2021)\n\nIDEAL PARA\nFamilias que buscan amplitud, iluminación natural y espacios libres privados sin salir de casa. Su ubicación estratégica en La Molina permite disfrutar de un entorno residencial tranquilo, con cercanía a colegios, universidades y supermercados. Coordinemos una visita para conocer la distribución y los beneficios de esta propiedad.",
+  "sources": [
+    {
+      "title": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org",
+      "note": "Parque Von Humboldt (609 m en línea recta), Tottus (649 m en línea recta) y Campus Gran Almirante Miguel Grau - USIL (747 m en línea recta)"
+    }
+  ],
   "metadata": {
     "operacion": "Venta",
-    "tipoInmueble": "Departamento Flat",
+    "tipoInmueble": "Departamento",
     "distrito": "La Molina",
     "areaTotal": "209 m²",
     "habitaciones": "3",
     "banos": "3.5",
     "cocheras": "2",
-    "depositos": "0"
+    "depositos": "1",
+    "esConstructora": false
   },
-  "district": "La Molina",
+  "rawInput": "",
   "exactAddress": "Av. La Fontana 280 Dpto 102",
-  "areaTechada": "209",
+  "district": "La Molina",
+  "areaTotal": "209",
+  "areaTechada": "153",
+  "areaLibre": "56",
+  "anioConstruccion": "2021",
+  "antiguedad": "5 años (Año 2021)",
+  "operacion": "Venta",
+  "tipoInmueble": "Departamento Flat",
   "moneda": "USD",
   "precio": "365000",
   "habitaciones": "3",
   "banos": "3.5",
   "cocheras": "2",
-  "depositos": "0",
+  "depositos": "01",
   "adId": "1202487",
   "ownerName": "Arturo Pineda",
   "whatsappMessage": "Hola, le presento este departamento flat en alquiler ubicado en una excelente zona de Miraflores.\nPuede revisar la ficha del inmueble aquí:\nhttps://ficha.info/p/24fbfa2618354572b0eee202f8c7552c\n\nEste elegante departamento destaca por sus ventanas antirruido en todo el inmueble y su ubicación estratégica.\n\n💰 *Alquiler mensual:* USD 1,650\n📍 *Ubicación:* Miraflores\n📐 *Área total:* 133 m²\n📐 *Área techada:* 133 m²\n🛏️ *Dormitorios:* 2\n🚿 *Baños:* 2.5 (incluye baño de visita y baño completo)\n🛋️ *Estudio:* Sí\n🚗 *Cocheras:* 2 en línea\n📦 *Depósito:* 1\n🏢 *Piso:* 3\n🏗️ *Antigüedad:* 12 años (2014)\n🪑 *Equipamiento:* 100% amoblado\n👥 *Cuarto y baño de servicio:* Sí\n🐾 *Mascotas:* No se aceptan\n🛡️ *Seguridad:* Vigilancia 24/7\n📄 *Condiciones:* Contrato mínimo de 1 año renovable, modalidad 2x1\n\n🎥 *Recorrido en video:*\nhttps://youtu.be/GLoTGk_qW24?si=2oreMxUOuQlLeuWH\n\n¿Qué día y horario le resultan convenientes?\n\nConozca mi cartera completa de inmuebles:\nhttps://wa.me/c/51997735616\n\nSígame en mis redes sociales:\nhttps://linktr.ee/osruce1",
   "suiteLinked": true,
   "suitePropertyId": "prop-1792756744697",
-  "sources": [],
+  "metaAds": {
+    "tone": "Profesional y persuasivo",
+    "useEmojis": false,
+    "primaryTexts": [
+      "Vive en una de las zonas residenciales más exclusivas de La Molina, rodeado de áreas verdes y cerca del Parque Von Humboldt, con supermercados y universidades a pocos minutos para disfrutar de un estilo de vida cómodo y seguro. Este departamento flat cuenta con 209 m² totales, 3 dormitorios, 3.5 baños y 2 estacionamientos. Escríbenos por WhatsApp para coordinar tu visita hoy mismo.",
+      "Disfruta de amplios espacios en este departamento flat de 153 m² techados y 56 m² libres, diseñado con 3 habitaciones, 3.5 baños, cochera para 2 autos y depósito. Ubicado en un edificio de solo 5 años de antigüedad, construido en 2021, te ofrece la comodidad que tu familia merece en La Molina. Contáctanos por WhatsApp y agenda una visita para conocerlo.",
+      "Aprovecha esta oportunidad de inversión en La Molina adquiriendo un departamento flat en venta por USD 365000, con 209 m² totales, 3 dormitorios y 3.5 baños. Una propiedad con alta valorización y excelente distribución a tu alcance. Envíanos un mensaje por WhatsApp para recibir más detalles y programar una visita guiada.",
+      "Descubre los atributos diferenciadores de este departamento flat en La Molina, que destaca por sus 56 m² de área libre, 3.5 baños, 2 estacionamientos y cercanía a centros educativos y de salud como el Colegio Bruning y la USIL. Una oportunidad única en el mercado inmobiliario peruano. Escríbenos por WhatsApp y asegura tu visita.",
+      "Compra tu nuevo departamento en La Molina por USD 365000 y da el siguiente paso con una propiedad moderna de 5 años de antigüedad que incluye 3 dormitorios, 3.5 baños y 2 cocheras. No pierdas la oportunidad de conocerlo. Haz clic en nuestro enlace de WhatsApp para hablar con un asesor y coordinar tu visita."
+    ],
+    "headlines": [
+      "Departamento en venta en La Molina",
+      "USD 365000 en La Molina",
+      "Flat de 209 m² con área libre",
+      "3 dormitorios y 3.5 baños",
+      "Agenda tu visita por WhatsApp"
+    ],
+    "descriptions": [
+      "209 m² totales",
+      "USD 365000",
+      "3 dormitorios",
+      "56 m² libres",
+      "2 estacionamientos"
+    ],
+    "recommendedCTA": "Enviar mensaje de WhatsApp",
+    "updatedAt": "2026-12-26T11:01:25.472Z"
+  },
   "esConstructora": false,
   "omitirCertificadoVencido": false,
   "repoPath": "registros/departamento-flat-en-la-molina-arturo-pineda-8689f90d-9047-4fcf-91a0-7d10df9fb31a.json"
