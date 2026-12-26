@@ -1,0 +1,94 @@
+{
+  "id": "my4bxms2-pc95",
+  "createdAt": "2026-12-26T11:21:59.185Z",
+  "updatedAt": "2026-12-26T11:21:59.185Z",
+  "title": "TERRENO EN VENTA EN CHILCA | 16568 M² | ZONA DE EXPANSIÓN",
+  "sections": [
+    {
+      "heading": "DESCRIPCIÓN DETALLADA",
+      "content": [
+        "Amplio terreno de 16,568 m² ubicado en el sector de Huertos de Oro de San Hilarión y Pampas Calanguillo, en el distrito de Chilca. Esta propiedad representa una importante alternativa para inversionistas y desarrolladores interesados en una zona de constante dinamismo y crecimiento industrial y comercial en el sur chico.",
+        "Su gran superficie ofrece versatilidad para el diseño y la estructuración de proyectos de diversa índole, aprovechando la accesibilidad hacia la carretera Panamericana Sur y la conectividad con el entorno productivo de Chilca."
+      ]
+    },
+    {
+      "heading": "CARACTERÍSTICAS PRINCIPALES",
+      "content": [
+        "Área total: 16,568 m²",
+        "Área techada: 16,568 m²",
+        "Tipo de operación: Venta",
+        "Ubicación estratégica en sector de expansión en Chilca"
+      ]
+    },
+    {
+      "heading": "IDEAL PARA",
+      "content": [
+        "Inversionistas y empresas que buscan consolidar proyectos de gran escala, almacenes o desarrollos industriales en una ubicación con accesos consolidados por la Panamericana Sur. Se invita a los interesados a coordinar una visita o solicitar mayor información técnica sobre el predio."
+      ]
+    }
+  ],
+  "plainText": "TERRENO EN VENTA EN CHILCA | 16568 M² | ZONA DE EXPANSIÓN\n\nDESCRIPCIÓN DETALLADA\nAmplio terreno de 16,568 m² ubicado en el sector de Huertos de Oro de San Hilarión y Pampas Calanguillo, en el distrito de Chilca. Esta propiedad representa una importante alternativa para inversionistas y desarrolladores interesados en una zona de constante dinamismo y crecimiento industrial y comercial en el sur chico.\nSu gran superficie ofrece versatilidad para el diseño y la estructuración de proyectos de diversa índole, aprovechando la accesibilidad hacia la carretera Panamericana Sur y la conectividad con el entorno productivo de Chilca.\n\nCARACTERÍSTICAS PRINCIPALES\nÁrea total: 16,568 m²\nÁrea techada: 16,568 m²\nTipo de operación: Venta\nUbicación estratégica en sector de expansión en Chilca\n\nIDEAL PARA\nInversionistas y empresas que buscan consolidar proyectos de gran escala, almacenes o desarrollos industriales en una ubicación con accesos consolidados por la Panamericana Sur. Se invita a los interesados a coordinar una visita o solicitar mayor información técnica sobre el predio.",
+  "sources": [
+    {
+      "title": "Ubicación referencial - Sector Pampas y Hoyadas de Calanguillo",
+      "url": "https://www.gob.pe/institucion/produce/normas-legales/5895786-633-2024-produce",
+      "note": "Zona industrial y de expansión comercial ubicada en el distrito de Chilca, próxima a la Panamericana Sur."
+    }
+  ],
+  "metadata": {
+    "operacion": "Venta",
+    "tipoInmueble": "Terreno",
+    "distrito": "Chilca",
+    "areaTotal": "16568 m²",
+    "habitaciones": "",
+    "banos": "",
+    "cocheras": "0",
+    "depositos": "0",
+    "esConstructora": true
+  },
+  "rawInput": "",
+  "exactAddress": "Lt 1 Parcela B1 Huertos De Oro De San Hilarion Y Pampas Calanguillo",
+  "district": "Chilca",
+  "areaTotal": "16568",
+  "areaTechada": "16568",
+  "operacion": "Venta",
+  "tipoInmueble": "Terreno",
+  "moneda": "USD",
+  "precio": "2800000",
+  "cocheras": "0",
+  "depositos": "0",
+  "adId": "1196165",
+  "ownerName": "Javier Calvo Perez Badiola",
+  "suiteLinked": true,
+  "suitePropertyId": "prop-1788546950811",
+  "metaAds": {
+    "tone": "Profesional y persuasivo",
+    "useEmojis": false,
+    "primaryTexts": [
+      "Invierta en una ubicacion estrategica en Chilca para su proyecto. Este terreno cuenta con 16568 metros cuadrados ideales para expandir sus operaciones comerciales. Escribanos por WhatsApp hoy mismo para coordinar una visita y conocer todo el potencial de la zona.",
+      "Amplio terreno de 16568 metros cuadrados con gran funcionalidad para sus planes corporativos. Disfrute de un espacio versatil y adaptado a las necesidades de su empresa. Contactenos por WhatsApp para agendar una visita guiada.",
+      "Gran oportunidad de inversion inmobiliaria en Chilca por USD 2800000. Adquiera un terreno de 16568 metros cuadrados con excelente proyeccion de valorizacion. Envie un mensaje por WhatsApp para recibir mas detalles y coordinar su visita.",
+      "Maximize la productividad de su negocio con este terreno de 16568 metros cuadrados en Chilca. Una propiedad con caracteristicas unicas que garantiza el respaldo que su empresa necesita. Escribanos por WhatsApp y reserve su visita.",
+      "Asegure el futuro comercial de su empresa con este terreno en venta en Chilca. Inversion de USD 2800000 con entrega inmediata de informacion. Contactenos por WhatsApp para resolver sus dudas y concretar una visita."
+    ],
+    "headlines": [
+      "Terreno en Chilca de 16568 m²",
+      "Inversion estrategica en Chilca",
+      "Amplio terreno disponible",
+      "Excelente oportunidad en venta",
+      "Visite este terreno hoy"
+    ],
+    "descriptions": [
+      "USD 2800000 en Chilca",
+      "16568 m² para su proyecto",
+      "Amplio espacio comercial",
+      "Escribenos por WhatsApp",
+      "Agenda tu visita hoy"
+    ],
+    "recommendedCTA": "Enviar mensaje de WhatsApp",
+    "updatedAt": "2026-12-26T11:21:58.704Z"
+  },
+  "esConstructora": false,
+  "omitirCertificadoVencido": false,
+  "repoPath": "registros/terreno-en-venta-en-chilca-16568-m-zona-de-expan-my4bxms2-pc95.json"
+}
