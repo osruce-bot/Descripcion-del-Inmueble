@@ -28,5 +28,6 @@
   "sources": [],
   "esConstructora": false,
   "omitirCertificadoVencido": false,
-  "repoPath": "registros/terreno-en-chilca-javier-calvo-perez-badiola-43b87c30-32a0-4936-b932-06bf801fe0c7.json"
+  "repoPath": "registros/terreno-en-chilca-javier-calvo-perez-badiola-43b87c30-32a0-4936-b932-06bf801fe0c7.json",
+  "crmStatus": "alta"
 }
