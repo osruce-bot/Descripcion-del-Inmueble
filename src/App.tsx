@@ -10,7 +10,6 @@ import {
   MapPin,
   Paperclip,
   Plus,
-  Save,
   Search,
   Sparkles,
   Trash2,
@@ -18,7 +17,6 @@ import {
   AlertCircle,
   ExternalLink,
   MessageCircle,
-  RefreshCw,
   Compass,
   Pencil,
   LogOut,
@@ -28,7 +26,6 @@ import LoginScreen from './components/LoginScreen';
 import RecordDetailModal from './components/RecordDetailModal';
 import WhatsappWindow, { type WhatsappWindowHandle } from './components/WhatsappWindow';
 import MetaAdsWindow, { type MetaAdsData, type MetaAdsWindowHandle } from './components/MetaAdsWindow';
-import CrmSyncModal from './components/CrmSyncModal';
 import DistrictAutocomplete from './components/DistrictAutocomplete';
 import { normalizeForSearch, toTitleCase } from './data/limaDistricts';
 import { calculateAntiguedad } from './utils/antiguedad';
@@ -98,6 +95,9 @@ export default function App() {
   const [historialFilter, setHistorialFilter] = useState<
     'all' | 'meta' | 'no_meta' | 'suite' | 'venta' | 'alquiler'
   >('all');
+  const [crmStatusFilter, setCrmStatusFilter] = useState<
+    'all' | 'alta' | 'prospecto' | 'baja'
+  >('all');
   const [copiedRowKey, setCopiedRowKey] = useState<string | null>(null);
   const [showBuildingDetails, setShowBuildingDetails] = useState(false);
   const [activeWindow, setActiveWindow] = useState<'anuncio' | 'whatsapp' | 'historial' | 'meta'>('historial');
@@ -107,7 +107,6 @@ export default function App() {
     'idle' | 'loading' | 'needs_confirmation' | 'ready'
   >('idle');
   const [metaAdsStatus, setMetaAdsStatus] = useState<'idle' | 'loading' | 'ready'>('idle');
-  const [isCrmModalOpen, setIsCrmModalOpen] = useState(false);
   const [linkedCrmProperty, setLinkedCrmProperty] = useState<CrmProperty | null>(null);
   const [crmProperties, setCrmProperties] = useState<CrmProperty[]>([]);
   const [autoMatchedNotice, setAutoMatchedNotice] = useState<string | null>(null);
@@ -129,6 +128,7 @@ export default function App() {
   const whatsappRef = useRef<WhatsappWindowHandle>(null);
   const metaAdsRef = useRef<MetaAdsWindowHandle>(null);
   const lastAutoNearbyRef = useRef<string>('');
+  const hasAutoReconciledCrmRef = useRef(false);
 
   // Auto-lookup Radio 1 km when both exactAddress and district are entered
   useEffect(() => {
@@ -261,7 +261,6 @@ export default function App() {
         const match = list.find((p) => p.id === propId || p.systemId === propId);
         if (match) {
           handleSelectCrmProperty(match);
-          setActiveWindow('anuncio');
         }
       }
     } catch {
@@ -311,6 +310,150 @@ export default function App() {
       handleSelectCrmProperty(match, `ID cargado desde Suite: ${detectedId}`);
     }
   }, [exactAddress, ownerName, district, adId, linkedCrmProperty, crmProperties]);
+
+  // Auto-link and auto-import all CRM Cartera records on load
+  useEffect(() => {
+    if (
+      !authChecked ||
+      !username ||
+      isLoadingRecords ||
+      crmProperties.length === 0 ||
+      hasAutoReconciledCrmRef.current
+    ) {
+      return;
+    }
+    hasAutoReconciledCrmRef.current = true;
+
+    async function reconcileCrmRecords() {
+      const currentRecords = [...records];
+      let changed = false;
+
+      for (const prop of crmProperties) {
+        const normSysId = normalizeForSearch(prop.systemId || prop.id || '');
+        const normAddr = normalizeForSearch(prop.address || '');
+        const normDist = normalizeForSearch(prop.district || '');
+
+        const matchIdx = currentRecords.findIndex((r) => {
+          if (prop.id && r.suitePropertyId === prop.id) return true;
+          if (normSysId && normalizeForSearch(r.adId || '') === normSysId) return true;
+          if (
+            normAddr.length >= 5 &&
+            normalizeForSearch(r.exactAddress || '') === normAddr &&
+            (!normDist || normalizeForSearch(r.district || '') === normDist)
+          ) {
+            return true;
+          }
+          return false;
+        });
+
+        if (matchIdx >= 0) {
+          const existing = currentRecords[matchIdx];
+          const nextCrmStatus = normalizeCrmStatus(prop.status) || undefined;
+          if (
+            !existing.suiteLinked ||
+            !existing.suitePropertyId ||
+            !existing.adId ||
+            (nextCrmStatus && existing.crmStatus !== nextCrmStatus)
+          ) {
+            const updatedRec: PropertyRecord = {
+              ...existing,
+              suiteLinked: true,
+              suitePropertyId: prop.id,
+              crmStatus: nextCrmStatus || existing.crmStatus,
+              adId: existing.adId || prop.systemId || prop.id,
+              ownerName: existing.ownerName || (prop.ownerName ? toTitleCase(prop.ownerName) : undefined),
+              district: existing.district || (prop.district ? toTitleCase(prop.district) : undefined),
+              exactAddress: existing.exactAddress || (prop.address ? toTitleCase(prop.address) : undefined),
+            };
+            currentRecords[matchIdx] = updatedRec;
+            changed = true;
+            try {
+              await fetch('/api/records', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updatedRec),
+              });
+            } catch {
+              // ignore background sync error
+            }
+          }
+        } else {
+          const nowIso = new Date().toISOString();
+          const newId = prop.id ? `crm-${prop.id}` : `crm-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+          const newRec: PropertyRecord = {
+            id: newId,
+            createdAt: nowIso,
+            updatedAt: nowIso,
+            title:
+              prop.adTitle ||
+              prop.title ||
+              `${prop.propertyType ? toTitleCase(prop.propertyType) : 'Inmueble'} en ${prop.district ? toTitleCase(prop.district) : 'Lima'}`,
+            sections: prop.adSections || [],
+            plainText: prop.adPlainText || '',
+            rawInput: prop.notes || '',
+            sources: [],
+            esConstructora: false,
+            omitirCertificadoVencido: false,
+            metadata: {
+              operacion: prop.operationType ? toTitleCase(prop.operationType) : undefined,
+              tipoInmueble: prop.propertyType ? toTitleCase(prop.propertyType) : undefined,
+              distrito: prop.district ? toTitleCase(prop.district) : undefined,
+              areaTotal: prop.sqft ? `${prop.sqft} m²` : undefined,
+              habitaciones: prop.beds ? String(prop.beds) : undefined,
+              banos: prop.baths ? String(prop.baths) : undefined,
+              cocheras: prop.parkingSpots !== undefined && prop.parkingSpots !== null ? String(prop.parkingSpots) : undefined,
+              depositos: prop.deposits !== undefined && prop.deposits !== null ? String(prop.deposits) : undefined,
+            },
+            adId: prop.systemId || prop.id,
+            suiteLinked: true,
+            suitePropertyId: prop.id,
+            crmStatus: normalizeCrmStatus(prop.status) || 'alta',
+            district: prop.district ? toTitleCase(prop.district) : undefined,
+            exactAddress: prop.address ? toTitleCase(prop.address) : undefined,
+            ownerName: prop.ownerName ? toTitleCase(prop.ownerName) : undefined,
+            areaTotal: prop.sqft ? String(prop.sqft) : undefined,
+            areaTechada: prop.sqft ? String(prop.sqft) : undefined,
+            operacion: prop.operationType ? toTitleCase(prop.operationType) : undefined,
+            tipoInmueble: prop.propertyType ? toTitleCase(prop.propertyType) : undefined,
+            moneda: prop.currency === 'PEN' ? 'PEN' : 'USD',
+            precio: prop.price ? String(prop.price) : undefined,
+            habitaciones: prop.beds ? String(prop.beds) : undefined,
+            banos: prop.baths ? String(prop.baths) : undefined,
+            cocheras: prop.parkingSpots !== undefined && prop.parkingSpots !== null ? String(prop.parkingSpots) : undefined,
+            depositos: prop.deposits !== undefined && prop.deposits !== null ? String(prop.deposits) : undefined,
+            anioConstruccion: prop.anioConstruccion || undefined,
+            antiguedad: prop.anioConstruccion ? calculateAntiguedad(prop.anioConstruccion).label : undefined,
+            whatsappMessage: prop.whatsappMessage || undefined,
+          };
+          currentRecords.unshift(newRec);
+          changed = true;
+          try {
+            const res = await fetch('/api/records', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(newRec),
+            });
+            if (res.ok) {
+              const savedData = (await res.json()) as { record?: PropertyRecord };
+              if (savedData.record) {
+                currentRecords[0] = savedData.record;
+              }
+            }
+          } catch {
+            // ignore background sync error
+          }
+        }
+      }
+
+      if (changed) {
+        const sorted = sortRecordsByIdDesc(currentRecords);
+        setRecords(sorted);
+        localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(sorted));
+      }
+    }
+
+    void reconcileCrmRecords();
+  }, [authChecked, username, isLoadingRecords, crmProperties]);
 
   function handleSelectCrmProperty(prop: CrmProperty, autoNotice?: string) {
     setLinkedCrmProperty(prop);
@@ -367,6 +510,93 @@ export default function App() {
       });
     } else {
       setResult(null);
+    }
+
+    const existingRec = records.find(
+      (r) =>
+        (prop.id && r.suitePropertyId === prop.id) ||
+        (prop.systemId && r.adId === prop.systemId)
+    );
+    if (existingRec) {
+      setActiveRecordId(existingRec.id);
+      setActiveRepoPath(existingRec.repoPath);
+      setActiveSha(existingRec.sha);
+    } else {
+      const nowIso = new Date().toISOString();
+      const newId = prop.id
+        ? `crm-${prop.id}`
+        : typeof crypto !== 'undefined' && crypto.randomUUID
+          ? crypto.randomUUID()
+          : `crm-${Date.now()}`;
+      const draftRecord: PropertyRecord = {
+        id: newId,
+        createdAt: nowIso,
+        updatedAt: nowIso,
+        title: prop.adTitle || prop.title || `${prop.propertyType || 'Inmueble'} en ${prop.district || 'Lima'}`,
+        sections: prop.adSections || [],
+        plainText: prop.adPlainText || '',
+        rawInput: prop.notes || '',
+        metadata: {
+          operacion: prop.operationType ? toTitleCase(prop.operationType) : undefined,
+          tipoInmueble: prop.propertyType ? toTitleCase(prop.propertyType) : undefined,
+          distrito: prop.district ? toTitleCase(prop.district) : undefined,
+          areaTotal: prop.sqft ? `${prop.sqft} m²` : undefined,
+          habitaciones: prop.beds ? String(prop.beds) : undefined,
+          banos: prop.baths ? String(prop.baths) : undefined,
+          cocheras: prop.parkingSpots !== undefined && prop.parkingSpots !== null ? String(prop.parkingSpots) : undefined,
+          depositos: prop.deposits !== undefined && prop.deposits !== null ? String(prop.deposits) : undefined,
+        },
+        district: prop.district ? toTitleCase(prop.district) : undefined,
+        exactAddress: prop.address ? toTitleCase(prop.address) : undefined,
+        antiguedad: prop.anioConstruccion || undefined,
+        areaTechada: prop.sqft ? String(prop.sqft) : undefined,
+        moneda: prop.currency === 'PEN' ? 'PEN' : 'USD',
+        precio: prop.price ? String(prop.price) : undefined,
+        habitaciones: prop.beds ? String(prop.beds) : undefined,
+        banos: prop.baths ? String(prop.baths) : undefined,
+        cocheras: prop.parkingSpots !== undefined && prop.parkingSpots !== null ? String(prop.parkingSpots) : undefined,
+        depositos: prop.deposits !== undefined && prop.deposits !== null ? String(prop.deposits) : undefined,
+        adId: prop.systemId || prop.id,
+        ownerName: prop.ownerName ? toTitleCase(prop.ownerName) : undefined,
+        whatsappMessage: prop.whatsappMessage || undefined,
+        suiteLinked: true,
+        suitePropertyId: prop.id,
+        sources: [],
+        esConstructora: false,
+        omitirCertificadoVencido: false,
+      };
+      setActiveRecordId(newId);
+      setRecords((prev) => {
+        const next = [draftRecord, ...prev.filter((r) => r.id !== newId)];
+        try {
+          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
+        } catch {
+          // ignore
+        }
+        return next;
+      });
+      void fetch('/api/records', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(draftRecord),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (data?.record) {
+            setRecords((prev) => {
+              const next = [data.record, ...prev.filter((r) => r.id !== data.record.id)];
+              try {
+                localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(next));
+              } catch {
+                // ignore
+              }
+              return next;
+            });
+            setActiveRepoPath(data.record.repoPath);
+            setActiveSha(data.record.sha);
+          }
+        })
+        .catch(() => {});
     }
   }
 
@@ -511,6 +741,103 @@ export default function App() {
     }
   }
 
+  function scoreRecordCompleteness(r: PropertyRecord): number {
+    let score = 0;
+    if (r.metaAds?.primaryTexts?.length === 5) score += 10;
+    if (r.whatsappMessage) score += 5;
+    if (r.plainText?.trim()) score += 4;
+    if (r.sections?.length) score += 2;
+    if (r.suiteLinked || r.suitePropertyId) score += 1;
+    return score;
+  }
+
+  function deduplicateRecords(list: PropertyRecord[]): {
+    unique: PropertyRecord[];
+    duplicates: PropertyRecord[];
+  } {
+    const byKey = new Map<string, PropertyRecord>();
+    const duplicates: PropertyRecord[] = [];
+
+    for (const item of list) {
+      const normAd = normalizeForSearch(item.adId || '');
+      const key = item.suitePropertyId
+        ? `suite:${item.suitePropertyId}`
+        : normAd
+          ? `ad:${normAd}`
+          : `id:${item.id}`;
+
+      const existing = byKey.get(key);
+      if (!existing) {
+        byKey.set(key, item);
+        continue;
+      }
+
+      const itemScore = scoreRecordCompleteness(item);
+      const existingScore = scoreRecordCompleteness(existing);
+      const itemTime = new Date(item.updatedAt || item.createdAt || 0).getTime();
+      const existingTime = new Date(existing.updatedAt || existing.createdAt || 0).getTime();
+
+      const itemWins =
+        itemScore > existingScore || (itemScore === existingScore && itemTime > existingTime);
+
+      const winner = itemWins ? item : existing;
+      const loser = itemWins ? existing : item;
+
+      const merged: PropertyRecord = {
+        ...winner,
+        metaAds: winner.metaAds || loser.metaAds,
+        whatsappMessage: winner.whatsappMessage || loser.whatsappMessage,
+        plainText: winner.plainText || loser.plainText,
+        sections: winner.sections?.length ? winner.sections : loser.sections,
+        suiteLinked: Boolean(winner.suiteLinked || loser.suiteLinked),
+        suitePropertyId: winner.suitePropertyId || loser.suitePropertyId,
+        crmStatus: winner.crmStatus || loser.crmStatus,
+      };
+
+      byKey.set(key, merged);
+      duplicates.push(loser);
+    }
+
+    // Second pass by normalized adId in case one had suitePropertyId and another didn't
+    const finalByAd = new Map<string, PropertyRecord>();
+    const unique: PropertyRecord[] = [];
+    for (const rec of byKey.values()) {
+      const normAd = normalizeForSearch(rec.adId || '');
+      if (!normAd) {
+        unique.push(rec);
+        continue;
+      }
+      const existing = finalByAd.get(normAd);
+      if (!existing) {
+        finalByAd.set(normAd, rec);
+        continue;
+      }
+      const recScore = scoreRecordCompleteness(rec);
+      const existingScore = scoreRecordCompleteness(existing);
+      const recTime = new Date(rec.updatedAt || rec.createdAt || 0).getTime();
+      const existingTime = new Date(existing.updatedAt || existing.createdAt || 0).getTime();
+      const recWins = recScore > existingScore || (recScore === existingScore && recTime > existingTime);
+      const winner = recWins ? rec : existing;
+      const loser = recWins ? existing : rec;
+      finalByAd.set(normAd, {
+        ...winner,
+        metaAds: winner.metaAds || loser.metaAds,
+        whatsappMessage: winner.whatsappMessage || loser.whatsappMessage,
+        plainText: winner.plainText || loser.plainText,
+        sections: winner.sections?.length ? winner.sections : loser.sections,
+        suiteLinked: Boolean(winner.suiteLinked || loser.suiteLinked),
+        suitePropertyId: winner.suitePropertyId || loser.suitePropertyId,
+        crmStatus: winner.crmStatus || loser.crmStatus,
+      });
+      duplicates.push(loser);
+    }
+
+    return {
+      unique: [...unique, ...finalByAd.values()],
+      duplicates,
+    };
+  }
+
   async function loadRecords() {
     setIsLoadingRecords(true);
     try {
@@ -522,8 +849,19 @@ export default function App() {
         };
         setStorageInfo(data.storage);
         if (data.storage.mode === 'github' || data.records.length > 0) {
-          setRecords(data.records);
-          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(data.records));
+          const { unique, duplicates } = deduplicateRecords(data.records);
+          const sorted = sortRecordsByIdDesc(unique);
+          setRecords(sorted);
+          localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(sorted));
+          for (const dup of duplicates) {
+            if (dup.repoPath) {
+              void fetch('/api/records', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ repoPath: dup.repoPath, sha: dup.sha }),
+              }).catch(() => {});
+            }
+          }
           return;
         }
       }
@@ -536,7 +874,8 @@ export default function App() {
     try {
       const cached = localStorage.getItem(LOCAL_STORAGE_KEY);
       if (cached) {
-        setRecords(JSON.parse(cached) as PropertyRecord[]);
+        const { unique } = deduplicateRecords(JSON.parse(cached) as PropertyRecord[]);
+        setRecords(sortRecordsByIdDesc(unique));
       }
     } catch {
       setRecords([]);
@@ -684,9 +1023,8 @@ export default function App() {
         : null,
     ].filter(Boolean);
 
-    const [adRes, , metaRes] = await Promise.all([
+    const [adRes, metaRes] = await Promise.all([
       handleGenerate(false, true),
-      whatsappRef.current?.triggerInitial({ rawInput: enriched, attachments }),
       metaAdsRef.current?.triggerGenerate({
         recordId: activeRecordId,
         rawDescription: enriched,
@@ -791,6 +1129,7 @@ export default function App() {
     const existingRecord =
       records.find((r) => activeRecordId && r.id === activeRecordId) ||
       records.find((r) => {
+        if (linkedCrmProperty?.id && r.suitePropertyId === linkedCrmProperty.id) return true;
         if (normAdId && normalizeForSearch(r.adId || '') === normAdId) return true;
         if (
           normAddr.length >= 5 &&
@@ -883,12 +1222,39 @@ export default function App() {
           ? 'Guardado automáticamente en el repositorio'
           : 'Guardado automáticamente'
       );
+      if (linkedCrmProperty || existingRecord?.suitePropertyId) {
+        void handleSyncToCrm();
+      }
     } catch {
       // ignore silent auto-save error
     } finally {
       setIsSaving(false);
     }
   }
+
+  useEffect(() => {
+    if (!result || result.status !== 'ready') return;
+    const timer = setTimeout(() => {
+      void handleSaveRecord();
+    }, 1500);
+    return () => clearTimeout(timer);
+  }, [
+    result?.title,
+    result?.plainText,
+    precio,
+    exactAddress,
+    district,
+    ownerName,
+    areaTotal,
+    areaTechada,
+    areaLibre,
+    habitaciones,
+    banos,
+    cocheras,
+    depositos,
+    antiguedad,
+    adId,
+  ]);
 
   async function handleSaveRecord() {
     if (!result || result.status !== 'ready' || !result.title || !result.sections) return;
@@ -904,6 +1270,7 @@ export default function App() {
     const existingRecord =
       records.find((r) => activeRecordId && r.id === activeRecordId) ||
       records.find((r) => {
+        if (linkedCrmProperty?.id && r.suitePropertyId === linkedCrmProperty.id) return true;
         if (normAdId && normalizeForSearch(r.adId || '') === normAdId) return true;
         if (
           normAddr.length >= 5 &&
@@ -1150,32 +1517,106 @@ export default function App() {
     setTimeout(() => setCopied(false), 2000);
   }
 
+  function normalizeCrmStatus(status?: string): 'alta' | 'prospecto' | 'baja' | null {
+    const s = String(status || '').trim().toLowerCase();
+    if (!s) return null;
+    if (s === 'alta' || s === 'activo' || s === 'activos') return 'alta';
+    if (s === 'prospecto' || s === 'prospectos') return 'prospecto';
+    if (s === 'baja' || s === 'bajas') return 'baja';
+    return null;
+  }
+
+  function getRecordCrmStatus(rec: PropertyRecord): 'alta' | 'prospecto' | 'baja' | null {
+    const direct = normalizeCrmStatus(rec.crmStatus);
+    if (direct) return direct;
+    const match = crmProperties.find(
+      (p) =>
+        (rec.suitePropertyId && p.id === rec.suitePropertyId) ||
+        (rec.adId && normalizeForSearch(p.systemId || p.id) === normalizeForSearch(rec.adId))
+    );
+    return match ? normalizeCrmStatus(match.status) : null;
+  }
+
+  const crmStatusCounts = useMemo(() => {
+    let alta = 0;
+    let prospecto = 0;
+    let baja = 0;
+    for (const r of records) {
+      const st = getRecordCrmStatus(r);
+      if (st === 'alta') alta += 1;
+      else if (st === 'prospecto') prospecto += 1;
+      else if (st === 'baja') baja += 1;
+    }
+    return { all: records.length, alta, prospecto, baja };
+  }, [records, crmProperties]);
+
+  function extractNumericId(id?: string): number | null {
+    if (!id) return null;
+    const trimmed = id.trim();
+    if (/^\d+$/.test(trimmed)) return Number(trimmed);
+    const digits = trimmed.match(/\d+/g);
+    if (!digits) return null;
+    const joined = Number(digits.join(''));
+    return Number.isFinite(joined) ? joined : null;
+  }
+
+  function sortRecordsByIdDesc(list: PropertyRecord[]): PropertyRecord[] {
+    return [...list].sort((a, b) => {
+      const idA = String(a.adId || '').trim();
+      const idB = String(b.adId || '').trim();
+      const numA = extractNumericId(idA);
+      const numB = extractNumericId(idB);
+
+      if (numA !== null && numB !== null && numA !== numB) {
+        return numB - numA;
+      }
+      if (numB !== null && numA === null) return 1;
+      if (numA !== null && numB === null) return -1;
+
+      if (idA && idB && idA !== idB) {
+        return idB.localeCompare(idA, undefined, { numeric: true, sensitivity: 'base' });
+      }
+      if (idB && !idA) return 1;
+      if (idA && !idB) return -1;
+
+      return (
+        new Date(b.createdAt || b.updatedAt || 0).getTime() -
+        new Date(a.createdAt || a.updatedAt || 0).getTime()
+      );
+    });
+  }
+
   const filteredRecords = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return records.filter((r) => {
-      const matchesQuery =
-        !q ||
-        r.title.toLowerCase().includes(q) ||
-        (r.adId || '').toLowerCase().includes(q) ||
-        (r.ownerName || '').toLowerCase().includes(q) ||
-        (r.district || r.metadata?.distrito || '').toLowerCase().includes(q) ||
-        (r.metadata?.tipoInmueble || '').toLowerCase().includes(q) ||
-        (r.metadata?.operacion || '').toLowerCase().includes(q);
+    const matching = records.filter((r) => {
+        const matchesQuery =
+          !q ||
+          r.title.toLowerCase().includes(q) ||
+          (r.adId || '').toLowerCase().includes(q) ||
+          (r.ownerName || '').toLowerCase().includes(q) ||
+          (r.district || r.metadata?.distrito || '').toLowerCase().includes(q) ||
+          (r.metadata?.tipoInmueble || '').toLowerCase().includes(q) ||
+          (r.metadata?.operacion || '').toLowerCase().includes(q);
 
-      if (!matchesQuery) return false;
+        if (!matchesQuery) return false;
 
-      const hasMeta = Boolean(r.metaAds && r.metaAds.primaryTexts?.length === 5);
-      const isSuite = Boolean(r.suiteLinked || r.suitePropertyId);
-      const op = (r.operacion || r.metadata?.operacion || '').toLowerCase();
+        if (crmStatusFilter !== 'all') {
+          if (getRecordCrmStatus(r) !== crmStatusFilter) return false;
+        }
 
-      if (historialFilter === 'meta') return hasMeta;
-      if (historialFilter === 'no_meta') return !hasMeta;
-      if (historialFilter === 'suite') return isSuite;
-      if (historialFilter === 'venta') return op.includes('venta');
-      if (historialFilter === 'alquiler') return op.includes('alquiler');
-      return true;
-    });
-  }, [records, searchQuery, historialFilter]);
+        const hasMeta = Boolean(r.metaAds && r.metaAds.primaryTexts?.length === 5);
+        const isSuite = Boolean(r.suiteLinked || r.suitePropertyId);
+        const op = (r.operacion || r.metadata?.operacion || '').toLowerCase();
+
+        if (historialFilter === 'meta') return hasMeta;
+        if (historialFilter === 'no_meta') return !hasMeta;
+        if (historialFilter === 'suite') return isSuite;
+        if (historialFilter === 'venta') return op.includes('venta');
+        if (historialFilter === 'alquiler') return op.includes('alquiler');
+        return true;
+      });
+    return sortRecordsByIdDesc(matching);
+  }, [records, searchQuery, historialFilter, crmStatusFilter, crmProperties]);
 
   if (!authChecked) {
     return (
@@ -1217,14 +1658,10 @@ export default function App() {
           </div>
 
           <div className="flex items-center gap-2 sm:gap-3">
-            <button
-              type="button"
-              onClick={() => setIsCrmModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-2 text-xs sm:text-sm font-semibold text-blue-800 hover:bg-blue-100 transition"
-            >
-              <Building2 className="h-4 w-4 text-blue-700" />
-              <span>{linkedCrmProperty ? `CRM: ${linkedCrmProperty.systemId || 'Vinculado'}` : 'Suite / CRM'}</span>
-            </button>
+            <span className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs sm:text-sm font-semibold text-emerald-800">
+              <Building2 className="h-4 w-4 text-emerald-700" />
+              <span>{linkedCrmProperty ? `CRM: ${linkedCrmProperty.systemId || 'Vinculado'}` : 'CRM Sincronizado'}</span>
+            </span>
 
             <a
               href="https://suite-inmobiliaria-remax.vercel.app"
@@ -1385,31 +1822,14 @@ export default function App() {
               </span>
             </div>
             <div className="flex items-center gap-2">
-              {crmSyncMessage && (
-                <span className="font-semibold text-emerald-700">
-                  {crmSyncMessage}
-                </span>
-              )}
-              <button
-                type="button"
-                disabled={isSyncingCrm}
-                onClick={() => void handleSyncToCrm()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1F3A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#132f57] disabled:opacity-60 transition"
-              >
+              <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 border border-emerald-200 px-2.5 py-1 text-[11px] font-semibold text-emerald-700">
                 {isSyncingCrm ? (
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  <Loader2 className="h-3 w-3 animate-spin" />
                 ) : (
-                  <RefreshCw className="h-3.5 w-3.5" />
+                  <Check className="h-3 w-3" />
                 )}
-                <span>Sincronizar con Suite</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setLinkedCrmProperty(null)}
-                className="rounded-lg px-2 py-1.5 text-blue-700 hover:bg-blue-100 font-medium"
-              >
-                Desvincular
-              </button>
+                <span>{isSyncingCrm ? 'Sincronizando...' : (crmSyncMessage || 'Sincronización automática activa')}</span>
+              </span>
             </div>
           </div>
         )}
@@ -1424,16 +1844,40 @@ export default function App() {
                   Consulta cualquier inmueble guardado, edita su anuncio o mensaje de WhatsApp y guarda los cambios en tu repositorio.
                 </p>
               </div>
-              <div className="relative w-full sm:w-80">
-                <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                <input
-                  type="text"
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Buscar por título, distrito, ID o tipo..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
-                />
+              <div className="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
+                <div className="relative flex-1 sm:w-80">
+                  <Search className="h-4 w-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Buscar por título, distrito, ID o tipo..."
+                    className="w-full rounded-xl border border-slate-200 bg-slate-50 pl-9 pr-3 py-2 text-xs text-slate-900 focus:border-[#0B1F3A] focus:bg-white focus:outline-none"
+                  />
+                </div>
               </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
+              {(
+                [
+                  { id: 'all', label: `Todos (${crmStatusCounts.all})`, activeCls: 'bg-[#0B1F3A] text-white', idleCls: 'bg-slate-100 text-slate-700 hover:bg-slate-200' },
+                  { id: 'alta', label: `Activos (${crmStatusCounts.alta})`, activeCls: 'bg-emerald-600 text-white', idleCls: 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' },
+                  { id: 'prospecto', label: `Prospectos (${crmStatusCounts.prospecto})`, activeCls: 'bg-amber-600 text-white', idleCls: 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100' },
+                  { id: 'baja', label: `Bajas (${crmStatusCounts.baja})`, activeCls: 'bg-red-600 text-white', idleCls: 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setCrmStatusFilter(tab.id)}
+                  className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                    crmStatusFilter === tab.id ? tab.activeCls : tab.idleCls
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -1471,26 +1915,112 @@ export default function App() {
                 No hay registros guardados que coincidan con tu búsqueda.
               </div>
             ) : (
-              <div className="overflow-x-auto rounded-xl border border-slate-200">
-                <table className="min-w-full divide-y divide-slate-200 text-xs">
+              <div className="rounded-xl border border-slate-200 overflow-hidden">
+                {/* Mobile Cards (< md) */}
+                <div className="md:hidden divide-y divide-slate-200 bg-white">
+                  {filteredRecords.map((rec) => {
+                    const metrajeParts = [
+                      rec.metadata?.areaTotal,
+                      rec.areaTechada ? `Tech: ${rec.areaTechada} m²` : null,
+                      rec.areaLibre ? `Lib: ${rec.areaLibre} m²` : null,
+                    ].filter(Boolean);
+                    const metrajeDisplay = metrajeParts.length > 0 ? metrajeParts.join(' · ') : '—';
+                    const isSuiteLinked = Boolean(rec.suiteLinked || rec.suitePropertyId);
+                    const hasMetaCampaign = Boolean(rec.metaAds && rec.metaAds.primaryTexts?.length === 5);
+                    const antigLabel = calculateAntiguedad(rec.anioConstruccion || rec.antiguedad).label || '—';
+
+                    return (
+                      <div
+                        key={`m-${rec.id}`}
+                        onClick={() => setViewingRecord(rec)}
+                        className={`p-3.5 space-y-2 cursor-pointer transition hover:bg-blue-50/60 ${
+                          activeRecordId === rec.id ? 'bg-blue-50/70' : ''
+                        }`}
+                      >
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            <span className="font-mono text-xs font-bold text-[#0B1F3A]">{rec.adId || '—'}</span>
+                            {isSuiteLinked && (
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+                                <Check className="h-3 w-3" /> Suite
+                              </span>
+                            )}
+                            {hasMetaCampaign && (
+                              <span className="inline-flex items-center gap-0.5 rounded-full bg-red-50 border border-red-200 px-2 py-0.5 text-[10px] font-bold text-[#DC1C2E]">
+                                <Megaphone className="h-3 w-3" /> Meta
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[11px] text-slate-500">
+                            {new Date(rec.updatedAt).toLocaleDateString('es-PE', { day: '2-digit', month: 'short', year: 'numeric' })}
+                          </span>
+                        </div>
+                        <div className="text-xs font-bold text-slate-900 line-clamp-2">{rec.title}</div>
+                        <div className="text-[11px] text-slate-600">
+                          {rec.metadata?.operacion || '—'} · {rec.metadata?.tipoInmueble || '—'} · {rec.district || rec.metadata?.distrito || '—'} · {rec.ownerName || '—'}
+                        </div>
+                        <div className="text-[11px] text-slate-600">
+                          {metrajeDisplay} · {rec.metadata?.habitaciones || '—'} Hab · {rec.metadata?.banos || '—'} Bañ · {rec.metadata?.cocheras || '—'} Coch · {rec.metadata?.depositos || '—'} Dep · {antigLabel}
+                        </div>
+                        <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              void navigator.clipboard.writeText(rec.plainText);
+                              setCopiedRowKey(`ad-${rec.id}`);
+                              setTimeout(() => setCopiedRowKey(null), 1500);
+                            }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-medium text-slate-700"
+                          >
+                            {copiedRowKey === `ad-${rec.id}` ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
+                            <span>Anuncio</span>
+                          </button>
+                          {rec.whatsappMessage && (
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                void navigator.clipboard.writeText(rec.whatsappMessage!);
+                                setCopiedRowKey(`wa-${rec.id}`);
+                                setTimeout(() => setCopiedRowKey(null), 1500);
+                              }}
+                              className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-medium text-emerald-700"
+                            >
+                              {copiedRowKey === `wa-${rec.id}` ? <Check className="h-3 w-3" /> : <MessageCircle className="h-3 w-3" />}
+                              <span>WA</span>
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); handleLoadRecord(rec); }}
+                            className="inline-flex items-center gap-1 rounded-lg bg-[#0B1F3A] px-2.5 py-1 text-[11px] font-semibold text-white"
+                          >
+                            <Pencil className="h-3 w-3" /> Editar
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => { e.stopPropagation(); void handleDeleteRecord(rec); }}
+                            className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1 text-[11px] font-semibold text-red-700"
+                          >
+                            <Trash2 className="h-3 w-3" /> Eliminar
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Desktop Table (>= md) — zero horizontal scroll */}
+                <table className="hidden md:table w-full table-fixed divide-y divide-slate-200 text-xs">
                   <thead className="bg-slate-50 text-[11px] font-bold uppercase tracking-wider text-slate-600">
                     <tr>
-                      <th className="px-3 py-3 text-left whitespace-nowrap">ID</th>
-                      <th className="px-3 py-3 text-center whitespace-nowrap">Suite</th>
-                      <th className="px-3 py-3 text-center whitespace-nowrap">Meta Ads</th>
-                      <th className="px-3 py-3 text-left whitespace-nowrap">Operación</th>
-                      <th className="px-3 py-3 text-left whitespace-nowrap">Tipo</th>
-                      <th className="px-3 py-3 text-left whitespace-nowrap">Distrito</th>
-                      <th className="px-3 py-3 text-left whitespace-nowrap">Propietario</th>
-                      <th className="px-3 py-3 text-left whitespace-nowrap">Metraje</th>
-                      <th className="px-3 py-3 text-center whitespace-nowrap">Hab.</th>
-                      <th className="px-3 py-3 text-center whitespace-nowrap">Baños</th>
-                      <th className="px-3 py-3 text-center whitespace-nowrap">Cocheras</th>
-                      <th className="px-3 py-3 text-center whitespace-nowrap">Depósitos</th>
-                      <th className="px-3 py-3 text-left whitespace-nowrap">Antigüedad</th>
-                      <th className="px-3 py-3 text-left min-w-[220px]">Título del Anuncio</th>
-                      <th className="px-3 py-3 text-left whitespace-nowrap">Actualizado</th>
-                      <th className="px-3 py-3 text-right whitespace-nowrap">Acciones</th>
+                      <th className="w-[10%] px-3 py-3 text-left">ID / Estado</th>
+                      <th className="w-[20%] px-3 py-3 text-left">Inmueble & Propietario</th>
+                      <th className="w-[23%] px-3 py-3 text-left">Título del Anuncio</th>
+                      <th className="w-[22%] px-3 py-3 text-left">Características</th>
+                      <th className="w-[9%] px-3 py-3 text-left">Actualizado</th>
+                      <th className="w-[16%] px-3 py-3 text-right">Acciones</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100 bg-white">
@@ -1503,9 +2033,11 @@ export default function App() {
                       const metrajeDisplay =
                         metrajeParts.length > 0 ? metrajeParts.join(' · ') : '—';
                       const isSuiteLinked = Boolean(rec.suiteLinked || rec.suitePropertyId);
+                      const recCrmStatus = getRecordCrmStatus(rec);
                       const hasMetaCampaign = Boolean(
                         rec.metaAds && rec.metaAds.primaryTexts?.length === 5
                       );
+                      const antigLabel = calculateAntiguedad(rec.anioConstruccion || rec.antiguedad).label || '—';
 
                       return (
                         <tr
@@ -1516,83 +2048,92 @@ export default function App() {
                             activeRecordId === rec.id ? 'bg-blue-50/70' : ''
                           }`}
                         >
-                          <td className="px-3 py-3 whitespace-nowrap font-mono font-semibold text-[#0B1F3A]">
-                            {rec.adId || '—'}
+                          <td className="px-3 py-3 align-top space-y-1">
+                            <div className="font-mono font-bold text-[#0B1F3A]">
+                              {rec.adId || '—'}
+                            </div>
+                            <div className="flex flex-wrap gap-1">
+                              {recCrmStatus === 'alta' && (
+                                <span className="inline-flex items-center rounded-full bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                                  Activo
+                                </span>
+                              )}
+                              {recCrmStatus === 'prospecto' && (
+                                <span className="inline-flex items-center rounded-full bg-amber-50 border border-amber-200 px-1.5 py-0.5 text-[10px] font-bold text-amber-700">
+                                  Prospecto
+                                </span>
+                              )}
+                              {recCrmStatus === 'baja' && (
+                                <span className="inline-flex items-center rounded-full bg-red-50 border border-red-200 px-1.5 py-0.5 text-[10px] font-bold text-red-700">
+                                  Baja
+                                </span>
+                              )}
+                              {isSuiteLinked ? (
+                                <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 text-[10px] font-bold text-emerald-700">
+                                  <Check className="h-2.5 w-2.5" />
+                                  <span>Suite</span>
+                                </span>
+                              ) : (
+                                <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-1.5 py-0.5 text-[10px] font-medium text-slate-500">
+                                  Local
+                                </span>
+                              )}
+                              {hasMetaCampaign && (
+                                <span className="inline-flex items-center gap-0.5 rounded-full bg-red-50 border border-red-200 px-1.5 py-0.5 text-[10px] font-bold text-[#DC1C2E]">
+                                  <Megaphone className="h-2.5 w-2.5" />
+                                  <span>Meta</span>
+                                </span>
+                              )}
+                            </div>
                           </td>
-                          <td className="px-3 py-3 text-center whitespace-nowrap">
-                            {isSuiteLinked ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 border border-emerald-200 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                                <Check className="h-3 w-3" />
-                                <span>Vinculado</span>
+
+                          <td className="px-3 py-3 align-top space-y-0.5">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              {rec.metadata?.operacion && (
+                                <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-700">
+                                  {rec.metadata.operacion}
+                                </span>
+                              )}
+                              <span className="font-semibold text-slate-800">
+                                {rec.metadata?.tipoInmueble || '—'}
                               </span>
-                            ) : (
-                              <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-medium text-slate-500">
-                                Sin vincular
-                              </span>
-                            )}
+                            </div>
+                            <div className="text-[11px] font-medium text-slate-700 truncate">
+                              {rec.district || rec.metadata?.distrito || '—'}
+                            </div>
+                            <div className="text-[11px] text-slate-500 truncate">
+                              {rec.ownerName || '—'}
+                            </div>
                           </td>
-                          <td className="px-3 py-3 text-center whitespace-nowrap">
-                            {hasMetaCampaign ? (
-                              <span className="inline-flex items-center gap-1 rounded-full bg-red-50 border border-red-200 px-2 py-0.5 text-[10px] font-bold text-[#DC1C2E]">
-                                <Megaphone className="h-3 w-3" />
-                                <span>En campaña</span>
-                              </span>
-                            ) : (
-                              <span className="inline-flex items-center rounded-full bg-slate-100 border border-slate-200 px-2 py-0.5 text-[10px] font-medium text-slate-500">
-                                Sin campaña
-                              </span>
-                            )}
-                          </td>
-                          <td className="px-3 py-3 whitespace-nowrap">
-                            {rec.metadata?.operacion ? (
-                              <span className="rounded bg-slate-100 px-2 py-0.5 font-medium text-slate-700">
-                                {rec.metadata.operacion}
-                              </span>
-                            ) : (
-                              '—'
-                            )}
-                          </td>
-                          <td className="px-3 py-3 whitespace-nowrap text-slate-700">
-                            {rec.metadata?.tipoInmueble || '—'}
-                          </td>
-                          <td className="px-3 py-3 whitespace-nowrap font-medium text-slate-800">
-                            {rec.district || rec.metadata?.distrito || '—'}
-                          </td>
-                          <td className="px-3 py-3 whitespace-nowrap text-slate-700">
-                            {rec.ownerName || '—'}
-                          </td>
-                          <td className="px-3 py-3 whitespace-nowrap text-slate-700">
-                            {metrajeDisplay}
-                          </td>
-                          <td className="px-3 py-3 text-center whitespace-nowrap text-slate-700">
-                            {rec.metadata?.habitaciones || '—'}
-                          </td>
-                          <td className="px-3 py-3 text-center whitespace-nowrap text-slate-700">
-                            {rec.metadata?.banos || '—'}
-                          </td>
-                          <td className="px-3 py-3 text-center whitespace-nowrap text-slate-700">
-                            {rec.metadata?.cocheras || '—'}
-                          </td>
-                          <td className="px-3 py-3 text-center whitespace-nowrap text-slate-700">
-                            {rec.metadata?.depositos || '—'}
-                          </td>
-                          <td className="px-3 py-3 whitespace-nowrap text-slate-700">
-                            {calculateAntiguedad(rec.anioConstruccion || rec.antiguedad).label || '—'}
-                          </td>
-                          <td className="px-3 py-3 text-slate-900 font-semibold max-w-xs">
+
+                          <td className="px-3 py-3 align-top text-slate-900 font-semibold">
                             <div className="line-clamp-2" title={rec.title}>
                               {rec.title}
                             </div>
                           </td>
-                          <td className="px-3 py-3 whitespace-nowrap text-slate-500">
+
+                          <td className="px-3 py-3 align-top space-y-0.5 text-[11px] text-slate-700">
+                            <div className="font-medium text-slate-800 truncate" title={metrajeDisplay}>
+                              {metrajeDisplay}
+                            </div>
+                            <div className="text-slate-600">
+                              {rec.metadata?.habitaciones || '—'} Hab · {rec.metadata?.banos || '—'} Bañ · {rec.metadata?.cocheras || '—'} Coch · {rec.metadata?.depositos || '—'} Dep
+                            </div>
+                            <div className="text-slate-500">
+                              Antigüedad: {antigLabel}
+                            </div>
+                          </td>
+
+                          <td className="px-3 py-3 align-top text-slate-500">
                             {new Date(rec.updatedAt).toLocaleDateString('es-PE', {
                               day: '2-digit',
                               month: 'short',
                               year: 'numeric',
                             })}
                           </td>
-                          <td className="px-3 py-3 whitespace-nowrap text-right">
-                            <div className="inline-flex items-center gap-1.5">
+
+                          <td className="px-3 py-3 align-top text-right">
+                            <div className="inline-flex flex-wrap items-center justify-end gap-1">
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -1648,10 +2189,10 @@ export default function App() {
                                   e.stopPropagation();
                                   void handleDeleteRecord(rec);
                                 }}
-                                className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2.5 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-100 transition"
+                                className="inline-flex items-center gap-1 rounded-lg border border-red-200 bg-red-50 px-2 py-1.5 text-[11px] font-semibold text-red-700 hover:bg-red-100 transition"
+                                title="Eliminar registro"
                               >
                                 <Trash2 className="h-3 w-3" />
-                                <span>Eliminar</span>
                               </button>
                             </div>
                           </td>
@@ -1679,6 +2220,8 @@ export default function App() {
             ref={whatsappRef}
             rawInput={rawInput}
             enrichedRawInput={buildEnrichedRawInput()}
+            generatedAdTitle={result?.title || ''}
+            generatedAdDescription={result?.plainText || ''}
             onRawInputChange={setRawInput}
             attachments={attachments}
             onAttachmentsChange={setAttachments}
@@ -2414,12 +2957,6 @@ export default function App() {
                       <button
                         type="button"
                         onClick={() => {
-                          if (whatsappStatus === 'idle') {
-                            void whatsappRef.current?.triggerInitial({
-                              rawInput: rawInput || result.plainText,
-                              attachments,
-                            });
-                          }
                           setActiveWindow('whatsapp');
                         }}
                         className="inline-flex items-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-medium text-emerald-700 hover:bg-emerald-100 transition"
@@ -2455,35 +2992,16 @@ export default function App() {
                         <span>{isEditingAd ? 'Ver vista previa' : 'Editar texto'}</span>
                       </button>
 
-                      <button
-                        type="button"
-                        disabled={isSyncingCrm}
-                        onClick={() => void handleSyncToCrm()}
-                        className="inline-flex items-center gap-1.5 rounded-lg border border-blue-200 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100 disabled:opacity-60 transition"
-                      >
-                        {isSyncingCrm ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      <span className="inline-flex items-center gap-1.5 rounded-lg bg-slate-100 border border-slate-200 px-3 py-1.5 text-[11px] font-semibold text-slate-600">
+                        {isSaving || isSyncingCrm ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin text-[#0B1F3A]" />
                         ) : (
-                          <RefreshCw className="h-3.5 w-3.5" />
+                          <Check className="h-3.5 w-3.5 text-emerald-600" />
                         )}
                         <span>
-                          {linkedCrmProperty ? 'Actualizar en Suite' : 'Enviar a Suite / CRM'}
+                          {isSaving || isSyncingCrm ? 'Guardando y sincronizando...' : 'Guardado automático'}
                         </span>
-                      </button>
-
-                      <button
-                        type="button"
-                        disabled={isSaving}
-                        onClick={() => void handleSaveRecord()}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#0B1F3A] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#132f57] disabled:opacity-60 transition"
-                      >
-                        {isSaving ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Save className="h-3.5 w-3.5" />
-                        )}
-                        <span>Guardar en Repositorio</span>
-                      </button>
+                      </span>
                     </div>
                   </div>
 
@@ -2642,12 +3160,6 @@ export default function App() {
         }}
       />
 
-      <CrmSyncModal
-        isOpen={isCrmModalOpen}
-        onClose={() => setIsCrmModalOpen(false)}
-        onSelectProperty={handleSelectCrmProperty}
-      />
-
       {/* Saved Records Drawer */}
       {isDrawerOpen && (
         <div className="fixed inset-0 z-50 flex justify-end bg-slate-900/40 backdrop-blur-xs">
@@ -2686,7 +3198,29 @@ export default function App() {
             </div>
 
             <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2 border-b border-slate-100 pb-3">
+              {(
+                [
+                  { id: 'all', label: `Todos (${crmStatusCounts.all})`, activeCls: 'bg-[#0B1F3A] text-white', idleCls: 'bg-slate-100 text-slate-700 hover:bg-slate-200' },
+                  { id: 'alta', label: `Activos (${crmStatusCounts.alta})`, activeCls: 'bg-emerald-600 text-white', idleCls: 'bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100' },
+                  { id: 'prospecto', label: `Prospectos (${crmStatusCounts.prospecto})`, activeCls: 'bg-amber-600 text-white', idleCls: 'bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100' },
+                  { id: 'baja', label: `Bajas (${crmStatusCounts.baja})`, activeCls: 'bg-red-600 text-white', idleCls: 'bg-red-50 text-red-700 border border-red-200 hover:bg-red-100' },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setCrmStatusFilter(tab.id)}
+                  className={`rounded-xl px-3.5 py-1.5 text-xs font-bold transition cursor-pointer ${
+                    crmStatusFilter === tab.id ? tab.activeCls : tab.idleCls
+                  }`}
+                >
+                  {tab.label}
+                </button>
+              ))}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
               {(
                 [
                   { id: 'all', label: `Todos (${records.length})` },

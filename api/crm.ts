@@ -53,11 +53,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const snap = await getDocs(collection(db, 'properties'));
       const properties = snap.docs.map((d) => {
         const p = (d.data() || {}) as Record<string, unknown>;
+        const ownerIdentity = (p.ownerIdentity || {}) as Record<string, unknown>;
+        const resolvedOwner =
+          String(
+            p.ownerName ||
+              ownerIdentity.naturalName ||
+              ownerIdentity.razonSocial ||
+              p.contactName ||
+              ''
+          );
         return {
           id: d.id,
           systemId: String(p.systemId || ''),
           title: String(p.title || ''),
-          ownerName: String(p.ownerName || ''),
+          ownerName: resolvedOwner,
           operationType: String(p.operationType || 'venta'),
           propertyType: String(p.propertyType || 'Departamento'),
           currency: p.currency === 'PEN' ? 'PEN' : 'USD',
@@ -84,7 +93,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
 
       properties.sort((a, b) =>
-        String(b.systemId || b.title).localeCompare(String(a.systemId || a.title))
+        String(b.systemId || b.title).localeCompare(String(a.systemId || a.title), undefined, {
+          numeric: true,
+          sensitivity: 'base',
+        })
       );
 
       return res.status(200).json({ properties });
@@ -190,6 +202,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           fillIfEmpty('operationType', body.newProperty.operationType);
           fillIfEmpty('propertyType', body.newProperty.propertyType);
           fillIfEmpty('ownerName', body.newProperty.ownerName);
+          fillIfEmpty('contactName', body.newProperty.ownerName);
           fillIfEmpty('price', body.newProperty.price);
           fillIfEmpty('currency', body.newProperty.currency);
           fillIfEmpty('sqft', body.newProperty.sqft);

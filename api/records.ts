@@ -52,12 +52,15 @@ async function githubRequest(
   options: RequestInit = {}
 ): Promise<Response> {
   return fetch(url, {
+    cache: 'no-store',
     ...options,
     headers: {
       Authorization: `Bearer ${token}`,
       Accept: 'application/vnd.github+json',
       'X-GitHub-Api-Version': '2022-11-28',
       'Content-Type': 'application/json',
+      'Cache-Control': 'no-cache, no-store',
+      Pragma: 'no-cache',
       ...(options.headers || {}),
     },
   });
@@ -96,6 +99,45 @@ async function deleteLocalRecord(repoPath: string): Promise<void> {
   const safeName = path.basename(repoPath);
   const fullPath = path.join(process.cwd(), RECORDS_DIR, safeName);
   await fs.unlink(fullPath);
+}
+
+async function getLatestGitHubSha(
+  fileUrl: string,
+  token: string,
+  branch: string,
+  repoInfo?: { owner: string; repo: string; repoPath: string }
+): Promise<string | undefined> {
+  if (repoInfo) {
+    try {
+      const refRes = await githubRequest(
+        `https://api.github.com/repos/${repoInfo.owner}/${repoInfo.repo}/git/ref/heads/${branch}?_t=${Date.now()}`,
+        token
+      );
+      if (refRes.ok) {
+        const refData = (await refRes.json()) as { object?: { sha?: string } };
+        const commitSha = refData.object?.sha;
+        if (commitSha) {
+          const treeRes = await githubRequest(
+            `https://api.github.com/repos/${repoInfo.owner}/${repoInfo.repo}/git/trees/${commitSha}?recursive=1`,
+            token
+          );
+          if (treeRes.ok) {
+            const treeData = (await treeRes.json()) as {
+              tree?: Array<{ path: string; sha: string }>;
+            };
+            const match = treeData.tree?.find((t) => t.path === repoInfo.repoPath);
+            if (match?.sha) return match.sha;
+          }
+        }
+      }
+    } catch {
+      // fallback to contents endpoint below
+    }
+  }
+  const checkRes = await githubRequest(`${fileUrl}?ref=${branch}&_t=${Date.now()}`, token);
+  if (!checkRes.ok) return undefined;
+  const existing = (await checkRes.json()) as { sha?: string };
+  return existing.sha;
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -203,15 +245,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const repoPath = record.repoPath || `${RECORDS_DIR}/${fileName}`;
       const putUrl = `https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${repoPath}`;
 
-      // Check if file already exists to get its sha
-      let existingSha = record.sha;
-      if (!existingSha) {
-        const checkRes = await githubRequest(`${putUrl}?ref=${gh.branch}`, gh.token);
-        if (checkRes.ok) {
-          const existing = (await checkRes.json()) as { sha: string };
-          existingSha = existing.sha;
-        }
-      }
+      // Always resolve the latest sha from GitHub to avoid 409 stale-sha conflicts
+      let existingSha =
+        (await getLatestGitHubSha(putUrl, gh.token, gh.branch, {
+          owner: gh.owner,
+          repo: gh.repo,
+          repoPath,
+        })) || record.sha;
 
       const payloadToStore: StoredRecord = {
         ...record,
@@ -221,15 +261,34 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
       const contentBase64 = Buffer.from(JSON.stringify(payloadToStore, null, 2), 'utf-8').toString('base64');
 
-      const putRes = await githubRequest(putUrl, gh.token, {
-        method: 'PUT',
-        body: JSON.stringify({
+      const putPayload = (shaVal?: string) =>
+        JSON.stringify({
           message: `chore(registros): guardar anuncio "${record.title.slice(0, 60)}"`,
           content: contentBase64,
           branch: gh.branch,
-          ...(existingSha ? { sha: existingSha } : {}),
-        }),
+          ...(shaVal ? { sha: shaVal } : {}),
+        });
+
+      let putRes = await githubRequest(putUrl, gh.token, {
+        method: 'PUT',
+        body: putPayload(existingSha),
       });
+
+      for (let attempt = 1; attempt <= 4 && putRes.status === 409; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 200 * attempt));
+        const refreshedSha = await getLatestGitHubSha(putUrl, gh.token, gh.branch, {
+          owner: gh.owner,
+          repo: gh.repo,
+          repoPath,
+        });
+        if (refreshedSha) {
+          existingSha = refreshedSha;
+        }
+        putRes = await githubRequest(putUrl, gh.token, {
+          method: 'PUT',
+          body: putPayload(existingSha),
+        });
+      }
 
       if (!putRes.ok) {
         const errText = await putRes.text();
@@ -267,14 +326,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     try {
       const delUrl = `https://api.github.com/repos/${gh.owner}/${gh.repo}/contents/${repoPath}`;
-      let targetSha = sha;
-      if (!targetSha) {
-        const checkRes = await githubRequest(`${delUrl}?ref=${gh.branch}`, gh.token);
-        if (checkRes.ok) {
-          const existing = (await checkRes.json()) as { sha: string };
-          targetSha = existing.sha;
-        }
-      }
+      const targetSha = (await getLatestGitHubSha(delUrl, gh.token, gh.branch)) || sha;
 
       const delRes = await githubRequest(delUrl, gh.token, {
         method: 'DELETE',

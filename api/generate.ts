@@ -119,6 +119,40 @@ interface GenerateRequestBody {
   attachments?: AttachmentInput[];
 }
 
+function sanitizeJsonControlChars(raw: string): string {
+  let out = '';
+  let inString = false;
+  let escaped = false;
+  for (let i = 0; i < raw.length; i++) {
+    const ch = raw[i];
+    const code = raw.charCodeAt(i);
+    if (escaped) {
+      out += ch;
+      escaped = false;
+      continue;
+    }
+    if (ch === '\\' && inString) {
+      out += ch;
+      escaped = true;
+      continue;
+    }
+    if (ch === '"') {
+      inString = !inString;
+      out += ch;
+      continue;
+    }
+    if (inString && code < 0x20) {
+      if (ch === '\n') out += '\\n';
+      else if (ch === '\r') out += '\\r';
+      else if (ch === '\t') out += '\\t';
+      else out += ' ';
+      continue;
+    }
+    out += ch;
+  }
+  return out;
+}
+
 function extractJson(text: string): Record<string, unknown> {
   const trimmed = text.trim();
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
@@ -128,10 +162,12 @@ function extractJson(text: string): Record<string, unknown> {
   } catch {
     const start = candidate.indexOf('{');
     const end = candidate.lastIndexOf('}');
-    if (start !== -1 && end !== -1 && end > start) {
-      return JSON.parse(candidate.slice(start, end + 1)) as Record<string, unknown>;
+    const slice = start !== -1 && end !== -1 && end > start ? candidate.slice(start, end + 1) : candidate;
+    try {
+      return JSON.parse(slice) as Record<string, unknown>;
+    } catch {
+      return JSON.parse(sanitizeJsonControlChars(slice)) as Record<string, unknown>;
     }
-    throw new Error('La respuesta del modelo no devolvió un JSON válido.');
   }
 }
 

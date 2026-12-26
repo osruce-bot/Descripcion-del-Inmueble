@@ -82,6 +82,7 @@ export interface PropertyRecord {
   whatsappMessage?: string;
   suiteLinked?: boolean;
   suitePropertyId?: string;
+  crmStatus?: 'alta' | 'prospecto' | 'baja' | string;
   metaAds?: {
     tone: string;
     useEmojis: boolean;

@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useRef, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState } from 'react';
 import {
   AlertCircle,
   Check,
@@ -40,6 +40,8 @@ export interface WhatsappWindowHandle {
 interface WhatsappWindowProps {
   rawInput: string;
   enrichedRawInput?: string;
+  generatedAdTitle?: string;
+  generatedAdDescription?: string;
   onRawInputChange: (val: string) => void;
   attachments: AttachmentFile[];
   onAttachmentsChange: (updater: (prev: AttachmentFile[]) => AttachmentFile[]) => void;
@@ -59,6 +61,8 @@ const WhatsappWindow = forwardRef<WhatsappWindowHandle, WhatsappWindowProps>(
     {
       rawInput,
       enrichedRawInput,
+      generatedAdTitle = '',
+      generatedAdDescription = '',
       onRawInputChange,
       attachments,
       onAttachmentsChange,
@@ -67,11 +71,21 @@ const WhatsappWindow = forwardRef<WhatsappWindowHandle, WhatsappWindowProps>(
     },
     ref
   ) {
+    const [adTitle, setAdTitle] = useState(generatedAdTitle);
+    const [adDescription, setAdDescription] = useState(generatedAdDescription);
     const [priceInfo, setPriceInfo] = useState('');
     const [listingUrl, setListingUrl] = useState('');
     const [videoUrl, setVideoUrl] = useState('');
     const [scheduleInfo, setScheduleInfo] = useState('');
     const [includeSigi, setIncludeSigi] = useState(false);
+
+    useEffect(() => {
+      setAdTitle(generatedAdTitle || '');
+    }, [generatedAdTitle]);
+
+    useEffect(() => {
+      setAdDescription(generatedAdDescription || '');
+    }, [generatedAdDescription]);
 
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
@@ -138,7 +152,13 @@ const WhatsappWindow = forwardRef<WhatsappWindowHandle, WhatsappWindowProps>(
       setError(null);
       onStatusChange?.('loading');
 
-      const effectiveRawInput = override?.rawInput ?? enrichedRawInput ?? rawInput;
+      const combinedAdContent = [
+        adTitle.trim() ? `Título del anuncio: ${adTitle.trim()}` : '',
+        adDescription.trim() || enrichedRawInput || rawInput,
+      ]
+        .filter(Boolean)
+        .join('\n\n');
+      const effectiveRawInput = override?.rawInput ?? combinedAdContent;
       const effectiveAttachments = override?.attachments ?? attachments;
 
       try {
@@ -193,6 +213,8 @@ const WhatsappWindow = forwardRef<WhatsappWindowHandle, WhatsappWindowProps>(
     }
 
     function handleReset() {
+      setAdTitle('');
+      setAdDescription('');
       onRawInputChange('');
       onAttachmentsChange(() => []);
       setPriceInfo('');
@@ -253,14 +275,30 @@ const WhatsappWindow = forwardRef<WhatsappWindowHandle, WhatsappWindowProps>(
               </div>
 
               <div>
+                <label className="block text-xs font-medium text-slate-600 mb-1">
+                  Título del inmueble (desde el anuncio generado)
+                </label>
+                <input
+                  type="text"
+                  value={adTitle}
+                  onChange={(e) => setAdTitle(e.target.value)}
+                  placeholder="Se completa automáticamente al generar o cargar el anuncio..."
+                  className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2 text-sm font-medium text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/10 transition"
+                />
+              </div>
+
+              <div>
                 <label className="block text-xs font-medium text-slate-600 mb-1.5">
-                  Descripción, ficha o datos del inmueble (sincronizado entre ventanas)
+                  Descripción del inmueble (desde el anuncio generado)
                 </label>
                 <textarea
-                  value={rawInput}
-                  onChange={(e) => onRawInputChange(e.target.value)}
+                  value={adDescription || rawInput}
+                  onChange={(e) => {
+                    setAdDescription(e.target.value);
+                    onRawInputChange(e.target.value);
+                  }}
                   rows={7}
-                  placeholder="Pega aquí la ficha, descripción o datos del inmueble..."
+                  placeholder="Se completa automáticamente con la descripción del anuncio generado..."
                   className="w-full rounded-xl border border-slate-200 bg-slate-50/50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-emerald-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-emerald-600/10 transition"
                 />
               </div>
@@ -387,7 +425,7 @@ const WhatsappWindow = forwardRef<WhatsappWindowHandle, WhatsappWindowProps>(
                 ) : (
                   <>
                     <Sparkles className="h-4 w-4" />
-                    <span>Preparar Mensaje de WhatsApp</span>
+                    <span>Generar Respuesta Rápida</span>
                   </>
                 )}
               </button>

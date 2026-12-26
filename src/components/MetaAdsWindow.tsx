@@ -1,4 +1,4 @@
-import { forwardRef, useImperativeHandle, useState } from 'react';
+import { forwardRef, useEffect, useImperativeHandle, useState } from 'react';
 import {
   AlertCircle,
   Check,
@@ -8,7 +8,6 @@ import {
   Megaphone,
   Plus,
   RefreshCw,
-  Save,
   X,
 } from 'lucide-react';
 import type { PropertyRecord } from '../types';
@@ -404,6 +403,14 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
       void copyWithBadge(fullText, 'all');
     }
 
+    useEffect(() => {
+      if (primaryTexts.length !== 5) return;
+      const timer = setTimeout(() => {
+        void handleSaveToRecord();
+      }, 1000);
+      return () => clearTimeout(timer);
+    }, [primaryTexts, headlines, descriptions, recommendedCTA, tone, useEmojis]);
+
     async function handleSaveToRecord() {
       if (primaryTexts.length !== 5) return;
       setIsSavingCampaign(true);
@@ -677,19 +684,14 @@ const MetaAdsWindow = forwardRef<MetaAdsWindowHandle, MetaAdsWindowProps>(
                     </button>
                   </div>
 
-                  <button
-                    type="button"
-                    disabled={isSavingCampaign}
-                    onClick={() => void handleSaveToRecord()}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#DC1C2E] px-3.5 py-1.5 text-xs font-semibold text-white hover:bg-[#b91525] disabled:opacity-60"
-                  >
+                  <span className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-50 border border-emerald-200 px-3 py-1.5 text-[11px] font-semibold text-emerald-700">
                     {isSavingCampaign ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                     ) : (
-                      <Save className="h-3.5 w-3.5" />
+                      <Check className="h-3.5 w-3.5" />
                     )}
-                    <span>Guardar en Registro</span>
-                  </button>
+                    <span>{isSavingCampaign ? 'Guardando...' : 'Guardado automático'}</span>
+                  </span>
                 </div>
 
                 {saveNotice && (
