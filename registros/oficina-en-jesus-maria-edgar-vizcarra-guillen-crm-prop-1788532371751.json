@@ -1,7 +1,7 @@
 {
   "id": "crm-prop-1788532371751",
   "createdAt": "2026-12-26T11:25:50.244Z",
-  "updatedAt": "2026-12-26T11:27:57.616Z",
+  "updatedAt": "2026-12-26T11:29:20.267Z",
   "title": "Oficina en Jesús María - Edgar Vizcarra Guillen",
   "sections": [],
   "plainText": "",
@@ -35,5 +35,32 @@
   "suitePropertyId": "prop-1788546950811",
   "esConstructora": false,
   "omitirCertificadoVencido": false,
-  "repoPath": "registros/oficina-en-jesus-maria-edgar-vizcarra-guillen-crm-prop-1788532371751.json"
+  "repoPath": "registros/oficina-en-jesus-maria-edgar-vizcarra-guillen-crm-prop-1788532371751.json",
+  "metaAds": {
+    "tone": "Profesional y persuasivo",
+    "useEmojis": false,
+    "primaryTexts": [
+      "Ubica tu empresa en Jesús María y disfruta de una excelente conectividad cerca de centros comerciales y clínicas. Esta oficina en alquiler de 113 m² te ofrece el entorno profesional que buscas para tu equipo. Escríbenos por WhatsApp para agendar una visita y conocerla.",
+      "Maximiza la productividad de tu negocio con una oficina completamente equipada de 113 m², ubicada en el piso 12 con dos baños y dos estacionamientos incluidos. Contáctanos por WhatsApp para más detalles y programa tu visita hoy mismo.",
+      "Aprovecha esta oportunidad de alquiler en Jesús María a USD 2600 por un espacio corporativo de 113 m² totalmente amoblado y con 6 ascensores en el edificio. Envíanos un mensaje por WhatsApp para coordinar una visita guiada.",
+      "Eleva el nivel de tu corporación con acceso a áreas comunes excepcionales que incluyen terraza, comedor de personal, auditorio, salón de usos múltiples y salas de reuniones. Escríbenos por WhatsApp para solicitar información y coordinar una visita.",
+      "Alquila hoy mismo esta oficina de 113 m² en Jesús María, 100% amoblada y lista para operar de inmediato. Haz clic en nuestro enlace de WhatsApp para conversar con un asesor y agendar tu visita de forma rápida."
+    ],
+    "headlines": [
+      "Oficina en Jesús María",
+      "Alquiler a USD 2600",
+      "113 m² 100% amoblado",
+      "Edificio con 6 ascensores",
+      "Agenda tu visita hoy"
+    ],
+    "descriptions": [
+      "Ubicación estratégica",
+      "Equipado para operar",
+      "Dos cocheras incluidas",
+      "Excelentes áreas comunes",
+      "Escríbenos por WhatsApp"
+    ],
+    "recommendedCTA": "Enviar mensaje de WhatsApp",
+    "updatedAt": "2026-12-26T11:29:20.264Z"
+  }
 }
