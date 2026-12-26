@@ -1,7 +1,7 @@
 {
   "id": "42ee8f37-65cf-4541-8f2a-d3a8e1e265f0",
   "createdAt": "2026-12-26T11:13:59.552Z",
-  "updatedAt": "2026-12-26T11:13:59.552Z",
+  "updatedAt": "2026-12-26T11:14:36.452Z",
   "title": "Terreno en San Antonio - Arturo Carvallo Freire",
   "sections": [],
   "plainText": "",
@@ -28,5 +28,32 @@
   "sources": [],
   "esConstructora": false,
   "omitirCertificadoVencido": false,
-  "repoPath": "registros/terreno-en-san-antonio-arturo-carvallo-freire-42ee8f37-65cf-4541-8f2a-d3a8e1e265f0.json"
+  "repoPath": "registros/terreno-en-san-antonio-arturo-carvallo-freire-42ee8f37-65cf-4541-8f2a-d3a8e1e265f0.json",
+  "metaAds": {
+    "tone": "Profesional y persuasivo",
+    "useEmojis": false,
+    "primaryTexts": [
+      "Descubre la ubicacion ideal en San Antonio para tu proximo proyecto. Este terreno de 309 m2 te ofrece el espacio y la tranquilidad que buscas para empezar a construir. Escribenos ahora por WhatsApp para agendar una visita y conocer todos los detalles de esta gran oportunidad.",
+      "Amplio terreno de 309 m2 disponible en San Antonio. Diseña y construye cada espacio a tu medida con la comodidad que tu familia merece. Contactanos hoy mismo por WhatsApp para coordinar una visita guiada y resolver todas tus consultas.",
+      "Excelente oportunidad de inversion en San Antonio. Adquiere este terreno de 309 m2 por USD 65000 y haz realidad tu proyecto inmobiliario. Envianos un mensaje por WhatsApp para recibir mas informacion y programar tu visita de inmediato.",
+      "Invierte con seguridad en San Antonio con este terreno de 309 m2 que destaca por su gran potencial y excelente ubicacion. No dejes pasar esta oportunidad unica. Escribenos por WhatsApp para coordinar una visita y evaluar tu proxima inversion.",
+      "¿Buscas terreno en San Antonio? Tenemos disponible este inmueble de 309 m2 a solo USD 65000 para compra inmediata. Da el primer paso hacia tu nuevo proyecto escribiendonos por WhatsApp para agendar una visita personalizada hoy mismo."
+    ],
+    "headlines": [
+      "Terreno en venta en San Antonio",
+      "Amplio terreno de 309 m2",
+      "Oportunidad a USD 65000",
+      "Construye tu proyecto ideal",
+      "Agenda tu visita por WhatsApp"
+    ],
+    "descriptions": [
+      "Ubicacion estrategica",
+      "Gran area total",
+      "Precio de ocasion",
+      "Excelente inversion",
+      "Escribenos al WhatsApp"
+    ],
+    "recommendedCTA": "Enviar mensaje de WhatsApp",
+    "updatedAt": "2026-12-26T11:14:36.451Z"
+  }
 }
