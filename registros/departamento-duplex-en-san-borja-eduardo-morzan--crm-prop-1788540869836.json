@@ -1,7 +1,7 @@
 {
   "id": "crm-prop-1788540869836",
   "createdAt": "2026-12-26T11:57:22.085Z",
-  "updatedAt": "2026-12-26T11:57:40.045Z",
+  "updatedAt": "2026-12-26T11:58:28.192Z",
   "title": "Departamento duplex en San Borja - Eduardo Morzan Belaunde",
   "sections": [],
   "plainText": "",
@@ -38,5 +38,32 @@
   "suitePropertyId": "prop-1788540869836",
   "esConstructora": false,
   "omitirCertificadoVencido": false,
-  "repoPath": "registros/departamento-duplex-en-san-borja-eduardo-morzan--crm-prop-1788540869836.json"
+  "repoPath": "registros/departamento-duplex-en-san-borja-eduardo-morzan--crm-prop-1788540869836.json",
+  "metaAds": {
+    "tone": "Profesional y persuasivo",
+    "useEmojis": false,
+    "primaryTexts": [
+      "Vive en una de las zonas más exclusivas de San Borja con acceso cercano a colegios, clínicas y centros comerciales. Este amplio departamento dúplex de 296 metros cuadrados ofrece el estilo de vida que tu familia merece, con 100 metros cuadrados de área libre para tus reuniones y momentos de descanso. Aceptamos mascotas y cuenta con cuarto y baño de servicio. Escríbenos por WhatsApp para coordinar tu visita hoy mismo.",
+      "Disfruta de la máxima comodidad en este departamento dúplex ubicado en el tercer piso con ascensor directo. Sus 196 metros cuadrados techados albergan 3 dormitorios, 3.5 baños y 2 estacionamientos, diseñados para el confort de todos en el hogar. Además, incluye un depósito y espacios funcionales como cuarto y baño de servicio. Contáctanos por WhatsApp para agendar una visita y conocerlo en persona.",
+      "Invierte en tu patrimonio con este departamento dúplex en venta en San Borja por USD 505000. Una propiedad con excelente distribución, 296 metros cuadrados totales y una antigüedad de 19 años en óptimas condiciones. Es la oportunidad perfecta para adquirir el hogar que buscas en una ubicación estratégica. Envíanos un mensaje por WhatsApp para recibir más detalles y coordinar una visita.",
+      "Descubre los atributos diferenciadores de este excepcional departamento dúplex en San Borja. Destaca por sus amplios espacios con 100 metros cuadrados libres, perfecta iluminación natural, 3 dormitorios, 3.5 baños, 2 cocheras y la libertad de vivir con tus mascotas. Todo lo que necesitas en una sola propiedad sin áreas comunes para mayor privacidad. Da el primer paso escribiéndonos al WhatsApp para reservar tu visita.",
+      "Agenda tu visita hoy mismo y asegura la compra de este magnífico departamento dúplex en San Borja por USD 505000. La propiedad cuenta con 296 metros cuadrados totales, 3 dormitorios, 3.5 baños, 2 estacionamientos y cuarto y baño de servicio. No dejes pasar esta oportunidad inmobiliaria. Escríbenos ahora mismo por WhatsApp para conversar con un asesor y coordinar el recorrido por el inmueble."
+    ],
+    "headlines": [
+      "Duplex en San Borja USD 505000",
+      "Amplio duplex de 296 metros cuadrados",
+      "Departamento con 100 m² libres",
+      "Duplex de 3 dormitorios en San Borja",
+      "Agenda tu visita por WhatsApp"
+    ],
+    "descriptions": [
+      "296 m² totales en San Borja",
+      "Precio: USD 505000",
+      "3 dormitorios y 3.5 baños",
+      "Incluye 2 cocheras y depósito",
+      "Escríbenos por WhatsApp"
+    ],
+    "recommendedCTA": "Enviar mensaje de WhatsApp",
+    "updatedAt": "2026-12-26T11:58:28.191Z"
+  }
 }
