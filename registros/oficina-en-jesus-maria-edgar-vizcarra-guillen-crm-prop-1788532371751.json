@@ -1,7 +1,7 @@
 {
   "id": "crm-prop-1788532371751",
   "createdAt": "2026-12-26T11:25:50.244Z",
-  "updatedAt": "2026-12-26T11:29:20.267Z",
+  "updatedAt": "2026-12-26T11:34:03.458Z",
   "title": "Oficina en Jesús María - Edgar Vizcarra Guillen",
   "sections": [],
   "plainText": "",
@@ -33,9 +33,6 @@
   "ownerName": "Edgar Vizcarra Guillen",
   "suiteLinked": true,
   "suitePropertyId": "prop-1788546950811",
-  "esConstructora": false,
-  "omitirCertificadoVencido": false,
-  "repoPath": "registros/oficina-en-jesus-maria-edgar-vizcarra-guillen-crm-prop-1788532371751.json",
   "metaAds": {
     "tone": "Profesional y persuasivo",
     "useEmojis": false,
@@ -63,5 +60,7 @@
     "recommendedCTA": "Enviar mensaje de WhatsApp",
     "updatedAt": "2026-12-26T11:29:20.264Z"
   },
-  "crmStatus": "alta"
+  "esConstructora": false,
+  "omitirCertificadoVencido": false,
+  "repoPath": "registros/oficina-en-jesus-maria-edgar-vizcarra-guillen-crm-prop-1788532371751.json"
 }
