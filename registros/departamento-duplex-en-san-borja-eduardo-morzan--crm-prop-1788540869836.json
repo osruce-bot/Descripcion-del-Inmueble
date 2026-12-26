@@ -1,7 +1,7 @@
 {
   "id": "crm-prop-1788540869836",
   "createdAt": "2026-12-26T11:57:22.085Z",
-  "updatedAt": "2026-12-26T11:57:37.534Z",
+  "updatedAt": "2026-12-26T11:57:40.045Z",
   "title": "Departamento duplex en San Borja - Eduardo Morzan Belaunde",
   "sections": [],
   "plainText": "",
@@ -31,7 +31,7 @@
   "habitaciones": "3",
   "banos": "3.5",
   "cocheras": "2",
-  "depositos": "0",
+  "depositos": "01",
   "adId": "1193198",
   "ownerName": "Eduardo Morzan Belaunde",
   "suiteLinked": true,
