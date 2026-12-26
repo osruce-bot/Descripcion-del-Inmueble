@@ -35,5 +35,6 @@
   "banos": "1",
   "cocheras": "0",
   "depositos": "0",
-  "repoPath": "registros/departamento-flat-en-san-isidro-francisco-barran-crm-prop-1789402777989.json"
+  "repoPath": "registros/departamento-flat-en-san-isidro-francisco-barran-crm-prop-1789402777989.json",
+  "crmStatus": "baja"
 }
