@@ -35,5 +35,6 @@
   "banos": "1",
   "cocheras": "1",
   "depositos": "0",
-  "repoPath": "registros/oficina-en-barranco-oriana-del-carmen-rivera-crm-prop-1790016881566.json"
+  "repoPath": "registros/oficina-en-barranco-oriana-del-carmen-rivera-crm-prop-1790016881566.json",
+  "crmStatus": "baja"
 }
