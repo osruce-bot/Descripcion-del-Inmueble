@@ -1,14 +1,11 @@
 {
   "id": "crm-prop-1788532371751",
   "createdAt": "2026-12-26T11:25:50.244Z",
-  "updatedAt": "2026-12-26T11:25:50.244Z",
+  "updatedAt": "2026-12-26T11:27:11.814Z",
   "title": "Oficina en Jesús María - Edgar Vizcarra Guillen",
   "sections": [],
   "plainText": "",
-  "rawInput": "",
   "sources": [],
-  "esConstructora": false,
-  "omitirCertificadoVencido": false,
   "metadata": {
     "operacion": "Alquiler",
     "tipoInmueble": "Oficina",
@@ -18,12 +15,9 @@
     "cocheras": "2",
     "depositos": "0"
   },
-  "adId": "1191322",
-  "suiteLinked": true,
-  "suitePropertyId": "prop-1788532371751",
-  "district": "Jesús María",
+  "rawInput": "",
   "exactAddress": "Av. Faustino Sanchez Carrion 615 Of. 1208",
-  "ownerName": "Edgar Vizcarra Guillen",
+  "district": "Jesús María",
   "areaTotal": "113",
   "areaTechada": "113",
   "operacion": "Alquiler",
@@ -33,5 +27,11 @@
   "banos": "2",
   "cocheras": "2",
   "depositos": "0",
+  "adId": "1191322",
+  "ownerName": "Edgar Vizcarra Guillen",
+  "suiteLinked": true,
+  "suitePropertyId": "prop-1788546950811",
+  "esConstructora": false,
+  "omitirCertificadoVencido": false,
   "repoPath": "registros/oficina-en-jesus-maria-edgar-vizcarra-guillen-crm-prop-1788532371751.json"
 }
