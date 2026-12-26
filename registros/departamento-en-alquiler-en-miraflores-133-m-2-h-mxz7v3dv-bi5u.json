@@ -121,5 +121,6 @@
   },
   "esConstructora": false,
   "omitirCertificadoVencido": false,
-  "repoPath": "registros/departamento-en-alquiler-en-miraflores-133-m-2-h-mxz7v3dv-bi5u.json"
+  "repoPath": "registros/departamento-en-alquiler-en-miraflores-133-m-2-h-mxz7v3dv-bi5u.json",
+  "crmStatus": "alta"
 }
