@@ -1,18 +1,67 @@
 {
   "id": "42ee8f37-65cf-4541-8f2a-d3a8e1e265f0",
   "createdAt": "2026-12-26T11:13:59.552Z",
-  "updatedAt": "2026-12-26T12:01:05.580Z",
-  "title": "Terreno en San Antonio - Arturo Carvallo Freire",
-  "sections": [],
-  "plainText": "",
-  "sources": [],
+  "updatedAt": "2026-12-26T12:01:06.682Z",
+  "title": "TERRENO EN VENTA EN SAN ANTONIO | 309 M² | DENTRO DE CONDOMINIO EXCLUSIVO",
+  "sections": [
+    {
+      "heading": "DESCRIPCIÓN DETALLADA",
+      "content": [
+        "Excelente oportunidad para diseñar y construir la casa de playa o descanso que siempre proyectó para su familia, ubicado en el consolidado Condominio Los Andenes de San Antonio, a la altura del kilómetro 73 de la Panamericana Sur. Este lote ofrece un espacio amplio y versátil para desarrollar un proyecto arquitectónico a la medida, disfrutando de un entorno privado, seguro y familiar.",
+        "El condominio destaca por su exclusividad y completo diseño urbanístico, pensado para garantizar comodidad y entretenimiento todo el año. Su ubicación estratégica al sur de Lima permite un acceso rápido y directo, convirtiéndolo en el refugio ideal para escapar de la rutina urbana y conectar con un ambiente de tranquilidad."
+      ]
+    },
+    {
+      "heading": "CARACTERÍSTICAS PRINCIPALES",
+      "content": [
+        "Área total: 309 m²",
+        "Tipo de inmueble: Terreno en condominio privado",
+        "Ubicación: San Antonio (Zona sur de Lima)",
+        "Seguridad: Control de acceso y vigilancia permanente"
+      ]
+    },
+    {
+      "heading": "EDIFICIO Y ÁREAS COMUNES",
+      "content": [
+        "Club house con restaurante y salón de eventos",
+        "Piscina estilo playa",
+        "Canchas deportivas de tenis, frontón, fútbol y losa multiusos",
+        "Áreas verdes y parques internos con zonas de recreación infantil"
+      ]
+    },
+    {
+      "heading": "IDEAL PARA",
+      "content": [
+        "Familias que buscan construir una casa de campo o playa en un entorno seguro, rodeado de naturaleza y con instalaciones recreativas completas sin salir del condominio. Lo invitamos a coordinar una visita para conocer el terreno y evaluar el potencial de su próximo proyecto inmobiliario."
+      ]
+    }
+  ],
+  "plainText": "TERRENO EN VENTA EN SAN ANTONIO | 309 M² | DENTRO DE CONDOMINIO EXCLUSIVO\n\nDESCRIPCIÓN DETALLADA\nExcelente oportunidad para diseñar y construir la casa de playa o descanso que siempre proyectó para su familia, ubicado en el consolidado Condominio Los Andenes de San Antonio, a la altura del kilómetro 73 de la Panamericana Sur. Este lote ofrece un espacio amplio y versátil para desarrollar un proyecto arquitectónico a la medida, disfrutando de un entorno privado, seguro y familiar.\nEl condominio destaca por su exclusividad y completo diseño urbanístico, pensado para garantizar comodidad y entretenimiento todo el año. Su ubicación estratégica al sur de Lima permite un acceso rápido y directo, convirtiéndolo en el refugio ideal para escapar de la rutina urbana y conectar con un ambiente de tranquilidad.\n\nCARACTERÍSTICAS PRINCIPALES\nÁrea total: 309 m²\nTipo de inmueble: Terreno en condominio privado\nUbicación: San Antonio (Zona sur de Lima)\nSeguridad: Control de acceso y vigilancia permanente\n\nEDIFICIO Y ÁREAS COMUNES\nClub house con restaurante y salón de eventos\nPiscina estilo playa\nCanchas deportivas de tenis, frontón, fútbol y losa multiusos\nÁreas verdes y parques internos con zonas de recreación infantil\n\nIDEAL PARA\nFamilias que buscan construir una casa de campo o playa en un entorno seguro, rodeado de naturaleza y con instalaciones recreativas completas sin salir del condominio. Lo invitamos a coordinar una visita para conocer el terreno y evaluar el potencial de su próximo proyecto inmobiliario.",
+  "sources": [
+    {
+      "title": "Casadeplaya.com - Condominio Los Andenes de San Antonio",
+      "url": "https://casadeplaya.com",
+      "note": "Ubicación referencial en el kilómetro 73 de la Panamericana Sur y amenidades del condominio."
+    },
+    {
+      "title": "casadeplaya.com",
+      "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQHLEjfLLJdEXkur-3WiAuWR7kK4EnIGzLCiDRKQGVMMjFUCAndW1Na0p8c-w0-LLNwD7-Ai-TfFauQXrvGDkTSCkHLXYq8u6UypMPottYVGeYMA-taM7o7PkCWu_x60CERzJi9etmb9Y3XfyUvRbUfHbLLf"
+    },
+    {
+      "title": "youtube.com",
+      "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGwZGV6uEyeLdGRSmr9SrW6vMvcV-TDId3M7qy0g9spKC7pMhbMtIt4W15M-PLwG5r1pujuTRKFE2RKxo07L3TeoTHdEWk6nI1AHwtuLnA1R_uCNQnK1UwU3jcVMJLhr2Q="
+    }
+  ],
   "metadata": {
     "operacion": "Venta",
     "tipoInmueble": "Terreno",
     "distrito": "San Antonio",
     "areaTotal": "309 m²",
+    "habitaciones": "0",
+    "banos": "0",
     "cocheras": "0",
-    "depositos": "0"
+    "depositos": "0",
+    "esConstructora": false
   },
   "rawInput": "",
   "exactAddress": "Condominio Los Andenes De San Antonio",
