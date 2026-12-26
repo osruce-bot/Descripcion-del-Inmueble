@@ -1,7 +1,7 @@
 {
   "id": "crm-prop-1788532371751",
   "createdAt": "2026-12-26T11:25:50.244Z",
-  "updatedAt": "2026-12-26T11:27:11.814Z",
+  "updatedAt": "2026-12-26T11:27:57.616Z",
   "title": "Oficina en Jesús María - Edgar Vizcarra Guillen",
   "sections": [],
   "plainText": "",
@@ -20,6 +20,8 @@
   "district": "Jesús María",
   "areaTotal": "113",
   "areaTechada": "113",
+  "anioConstruccion": "2015",
+  "antiguedad": "11 años (Año 2015)",
   "operacion": "Alquiler",
   "tipoInmueble": "Oficina",
   "moneda": "USD",
