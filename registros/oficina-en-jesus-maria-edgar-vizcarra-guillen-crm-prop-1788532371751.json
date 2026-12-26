@@ -1,19 +1,74 @@
 {
   "id": "crm-prop-1788532371751",
   "createdAt": "2026-12-26T11:25:50.244Z",
-  "updatedAt": "2026-12-26T11:35:50.967Z",
-  "title": "Oficina en Jesús María - Edgar Vizcarra Guillen",
-  "sections": [],
-  "plainText": "",
-  "sources": [],
+  "updatedAt": "2026-12-26T11:35:51.576Z",
+  "title": "OFICINA EN ALQUILER EN JESÚS MARÍA | 113 M² | 2 BAÑOS | 2 COCHERAS",
+  "sections": [
+    {
+      "heading": "DESCRIPCIÓN DETALLADA",
+      "type": "paragraphs",
+      "content": [
+        "Esta amplia oficina ubicada en el piso 12 ofrece una excelente funcionalidad y está lista para operar de inmediato al encontrarse totalmente amoblada. Su diseño optimiza cada espacio de trabajo, brindando un entorno profesional, cómodo y bien iluminado para el desarrollo de diversas actividades corporativas.",
+        "El edificio cuenta con una infraestructura moderna que incluye seis ascensores y destacadas áreas comunes diseñadas para optimizar la operatividad empresarial, como un auditorio para más de 100 personas, salas de reuniones, comedor de personal y salones de usos múltiples. Su ubicación estratégica en Jesús María facilita el acceso rápido a importantes puntos comerciales y de salud, como el supermercado Metro y la Clínica San Felipe."
+      ]
+    },
+    {
+      "heading": "CARACTERÍSTICAS PRINCIPALES",
+      "type": "bullets",
+      "content": [
+        "Área total: 113 m²",
+        "Área techada: 113 m²",
+        "Ubicación: Piso 12",
+        "Baños: 2",
+        "Estacionamientos: 2 cocheras",
+        "Antigüedad: 11 años (construcción del 2015)",
+        "Equipamiento: 100% amoblado"
+      ]
+    },
+    {
+      "heading": "EDIFICIO Y ÁREAS COMUNES",
+      "type": "bullets",
+      "content": [
+        "Cantidad de ascensores: 6",
+        "Auditorio con capacidad para más de 100 personas",
+        "Salones de reuniones y salón de usos múltiples",
+        "Comedor de personal y área de concesionario",
+        "2 terrazas comunes"
+      ]
+    },
+    {
+      "heading": "CONDICIONES DEL ALQUILER",
+      "type": "bullets",
+      "content": [
+        "Disponibilidad: Inmediata"
+      ]
+    },
+    {
+      "heading": "IDEAL PARA",
+      "type": "bullets",
+      "content": [
+        "Empresas, consultorías o corporaciones que buscan una oficina lista para ocupar, con espacios estratégicos para recibir clientes, realizar capacitaciones y gestionar operaciones administrativas con total comodidad."
+      ]
+    }
+  ],
+  "plainText": "OFICINA EN ALQUILER EN JESÚS MARÍA | 113 M² | 2 BAÑOS | 2 COCHERAS\n\nDESCRIPCIÓN DETALLADA\nEsta amplia oficina ubicada en el piso 12 ofrece una excelente funcionalidad y está lista para operar de inmediato al encontrarse totalmente amoblada. Su diseño optimiza cada espacio de trabajo, brindando un entorno profesional, cómodo y bien iluminado para el desarrollo de diversas actividades corporativas.\nEl edificio cuenta con una infraestructura moderna que incluye seis ascensores y destacadas áreas comunes diseñadas para optimizar la operatividad empresarial, como un auditorio para más de 100 personas, salas de reuniones, comedor de personal y salones de usos múltiples. Su ubicación estratégica en Jesús María facilita el acceso rápido a importantes puntos comerciales y de salud, como el supermercado Metro y la Clínica San Felipe.\n\nCARACTERÍSTICAS PRINCIPALES\n• Área total: 113 m²\n• Área techada: 113 m²\n• Ubicación: Piso 12\n• Baños: 2\n• Estacionamientos: 2 cocheras\n• Antigüedad: 11 años (construcción del 2015)\n• Equipamiento: 100% amoblado\n\nEDIFICIO Y ÁREAS COMUNES\n• Cantidad de ascensores: 6\n• Auditorio con capacidad para más de 100 personas\n• Salones de reuniones y salón de usos múltiples\n• Comedor de personal y área de concesionario\n• 2 terrazas comunes\n\nCONDICIONES DEL ALQUILER\n• Disponibilidad: Inmediata\n\nIDEAL PARA\n• Empresas, consultorías o corporaciones que buscan una oficina lista para ocupar, con espacios estratégicos para recibir clientes, realizar capacitaciones y gestionar operaciones administrativas con total comodidad.",
+  "sources": [
+    {
+      "title": "OpenStreetMap",
+      "url": "https://www.openstreetmap.org",
+      "note": "Referencias y distancias en línea recta verificadas en un radio de 1 km (Metro a 27 m, Parque Pedro La Rosa a 287 m, Clínica San Felipe a 551 m)."
+    }
+  ],
   "metadata": {
     "operacion": "Alquiler",
     "tipoInmueble": "Oficina",
     "distrito": "Jesús María",
     "areaTotal": "113 m²",
+    "habitaciones": "No aplica",
     "banos": "2",
     "cocheras": "2",
-    "depositos": "0"
+    "depositos": "0",
+    "esConstructora": false
   },
   "rawInput": "",
   "exactAddress": "Av. Faustino Sanchez Carrion 615 Of. 1208",
@@ -29,6 +84,12 @@
   "banos": "2",
   "cocheras": "2",
   "depositos": "0",
+  "tieneAreasComunes": "Sí",
+  "areasComunesDetalle": "2 terrazas, salones de reuniones, comedor de personal, concesionario, auditorio para mas de 100 personas, salon de usos multiples",
+  "ascensores": "6",
+  "estadoAmoblado": "Amoblado",
+  "amobladoDetalle": "100% amoblado",
+  "piso": "12",
   "adId": "1191322",
   "ownerName": "Edgar Vizcarra Guillen",
   "suiteLinked": true,
@@ -58,7 +119,7 @@
       "Reserva tu visita ahora"
     ],
     "recommendedCTA": "Enviar mensaje de WhatsApp",
-    "updatedAt": "2026-12-26T11:35:50.967Z"
+    "updatedAt": "2026-12-26T11:35:51.577Z"
   },
   "esConstructora": false,
   "omitirCertificadoVencido": false,
