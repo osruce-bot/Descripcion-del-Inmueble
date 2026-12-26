@@ -1,0 +1,32 @@
+{
+  "id": "a4a5a895-9a8f-4021-ad7f-a704ad50ba79",
+  "createdAt": "2026-12-26T11:33:51.051Z",
+  "updatedAt": "2026-12-26T11:33:51.051Z",
+  "title": "Terreno en Chilca - Javier Calvo Perez Badiola",
+  "sections": [],
+  "plainText": "",
+  "rawInput": "",
+  "metadata": {
+    "operacion": "Venta",
+    "tipoInmueble": "Terreno",
+    "distrito": "Chilca",
+    "areaTotal": "16568 m²",
+    "cocheras": "0",
+    "depositos": "0"
+  },
+  "district": "Chilca",
+  "exactAddress": "Lt 1 Parcela B1 Huertos De Oro De San Hilarion Y Pampas Calanguillo",
+  "areaTechada": "16568",
+  "moneda": "USD",
+  "precio": "2800000",
+  "cocheras": "0",
+  "depositos": "0",
+  "adId": "1196165",
+  "ownerName": "Javier Calvo Perez Badiola",
+  "suiteLinked": true,
+  "suitePropertyId": "prop-1788546950811",
+  "sources": [],
+  "esConstructora": false,
+  "omitirCertificadoVencido": false,
+  "repoPath": "registros/terreno-en-chilca-javier-calvo-perez-badiola-a4a5a895-9a8f-4021-ad7f-a704ad50ba79.json"
+}
