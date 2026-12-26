@@ -132,6 +132,7 @@ export default function App() {
   const skipNextAutoSaveRef = useRef(false);
   const saveInFlightRef = useRef(false);
   const pendingSaveRef = useRef(false);
+  const hasConsumedUrlPropertyRef = useRef(false);
 
   // Auto-lookup Radio 1 km when both exactAddress and district are entered
   useEffect(() => {
@@ -233,7 +234,7 @@ export default function App() {
           };
           setUsername(data?.user?.username || 'orusso');
           void loadRecords();
-          void preloadCrmProperties();
+          void preloadCrmProperties(false);
         } else {
           setUsername(null);
         }
@@ -251,19 +252,22 @@ export default function App() {
     setUsername(null);
   }
 
-  async function preloadCrmProperties() {
+  async function preloadCrmProperties(applyUrlParam = true) {
     try {
       const res = await fetch('/api/crm');
       if (!res.ok) return;
       const data = (await res.json()) as { properties?: CrmProperty[] };
       const list = data.properties || [];
       setCrmProperties(list);
-      const params = new URLSearchParams(window.location.search);
-      const propId = params.get('propertyId');
-      if (propId) {
-        const match = list.find((p) => p.id === propId || p.systemId === propId);
-        if (match) {
-          handleSelectCrmProperty(match);
+      if (applyUrlParam && !hasConsumedUrlPropertyRef.current) {
+        const params = new URLSearchParams(window.location.search);
+        const propId = params.get('propertyId');
+        if (propId) {
+          hasConsumedUrlPropertyRef.current = true;
+          const match = list.find((p) => p.id === propId || p.systemId === propId);
+          if (match) {
+            handleSelectCrmProperty(match);
+          }
         }
       }
     } catch {
@@ -279,9 +283,9 @@ export default function App() {
     whatsappRef.current?.applyCrmData({ priceInfo: formatted });
   }, [moneda, precio]);
 
-  // Auto-detect Suite/CRM ID when address, owner, or district matches a Suite record
+  // Auto-detect Suite/CRM ID when address, owner, or district matches a Suite record (only on brand-new unsaved listings)
   useEffect(() => {
-    if (linkedCrmProperty || adId.trim() || crmProperties.length === 0) return;
+    if (activeRecordId || result || linkedCrmProperty || adId.trim() || crmProperties.length === 0) return;
 
     const normAddr = normalizeForSearch(exactAddress);
     const normOwner = normalizeForSearch(ownerName);
@@ -729,7 +733,7 @@ export default function App() {
         });
       }
 
-      void preloadCrmProperties();
+      void preloadCrmProperties(false);
 
       setCrmSyncMessage(
         resolvedSystemId
@@ -1668,7 +1672,7 @@ export default function App() {
         onSuccess={(u) => {
           setUsername(u);
           void loadRecords();
-          void preloadCrmProperties();
+          void preloadCrmProperties(false);
         }}
       />
     );
