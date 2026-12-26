@@ -1,72 +1,18 @@
 {
   "id": "42ee8f37-65cf-4541-8f2a-d3a8e1e265f0",
   "createdAt": "2026-12-26T11:13:59.552Z",
-  "updatedAt": "2026-12-26T12:08:09.306Z",
-  "title": "TERRENO EN VENTA EN SAN ANTONIO | 309 M² | CONDOMINIO EXCLUSIVO",
-  "sections": [
-    {
-      "heading": "DESCRIPCIÓN DETALLADA",
-      "content": [
-        "Excelente oportunidad para diseñar y construir la casa de descanso o de playa que siempre ha planeado, ubicada en el exclusivo Condominio Los Andenes de San Antonio. Este terreno de generosas dimensiones ofrece un entorno privado, seguro y familiar, ideal para desarrollar un proyecto arquitectónico a la medida con áreas verdes, terraza o piscina propia.",
-        "El condominio destaca por su completa infraestructura recreativa y de esparcimiento, brindando un estilo de vida cómodo y tranquilo a pocos minutos del mar y con excelente conectividad por la Panamericana Sur."
-      ]
-    },
-    {
-      "heading": "CARACTERÍSTICAS PRINCIPALES",
-      "content": [
-        "Área total de terreno: 309 m²",
-        "Tipo de inmueble: Terreno residencial",
-        "Ubicación: Condominio privado en el distrito de San Antonio",
-        "Infraestructura: Servicios básicos disponibles y urbanización consolidada"
-      ]
-    },
-    {
-      "heading": "EDIFICIO Y ÁREAS COMUNES",
-      "content": [
-        "Club House con restaurante y salón de eventos",
-        "Piscina estilo playa",
-        "Canchas deportivas (tenis, frontón, fútbol y losa multiusos)",
-        "Parques, amplias áreas verdes y juegos infantiles",
-        "Seguridad y vigilancia permanente las 24 horas del día"
-      ]
-    },
-    {
-      "heading": "IDEAL PARA",
-      "content": [
-        "Familias que buscan construir una residencia de verano o casa de campo en un entorno seguro y exclusivo. Una alternativa atractiva tanto para el disfrute personal como para inversión inmobiliaria con alta proyección en el sur chica. Contáctenos para coordinar una visita y conocer el potencial de este terreno."
-      ]
-    }
-  ],
-  "plainText": "TERRENO EN VENTA EN SAN ANTONIO | 309 M² | CONDOMINIO EXCLUSIVO\n\nDESCRIPCIÓN DETALLADA\nExcelente oportunidad para diseñar y construir la casa de descanso o de playa que siempre ha planeado, ubicada en el exclusivo Condominio Los Andenes de San Antonio. Este terreno de generosas dimensiones ofrece un entorno privado, seguro y familiar, ideal para desarrollar un proyecto arquitectónico a la medida con áreas verdes, terraza o piscina propia.\nEl condominio destaca por su completa infraestructura recreativa y de esparcimiento, brindando un estilo de vida cómodo y tranquilo a pocos minutos del mar y con excelente conectividad por la Panamericana Sur.\n\nCARACTERÍSTICAS PRINCIPALES\nÁrea total de terreno: 309 m²\nTipo de inmueble: Terreno residencial\nUbicación: Condominio privado en el distrito de San Antonio\nInfraestructura: Servicios básicos disponibles y urbanización consolidada\n\nEDIFICIO Y ÁREAS COMUNES\nClub House con restaurante y salón de eventos\nPiscina estilo playa\nCanchas deportivas (tenis, frontón, fútbol y losa multiusos)\nParques, amplias áreas verdes y juegos infantiles\nSeguridad y vigilancia permanente las 24 horas del día\n\nIDEAL PARA\nFamilias que buscan construir una residencia de verano o casa de campo en un entorno seguro y exclusivo. Una alternativa atractiva tanto para el disfrute personal como para inversión inmobiliaria con alta proyección en el sur chica. Contáctenos para coordinar una visita y conocer el potencial de este terreno.",
-  "sources": [
-    {
-      "title": "Casadeplaya.com - Condominio Los Andenes de San Antonio",
-      "url": "https://casadeplaya.com/",
-      "note": "Ubicación en el distrito de San Antonio, Cañete, y detalles de áreas comunes y exclusividad."
-    },
-    {
-      "title": "casadeplaya.com",
-      "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQFOA00eY7iG1befDpxSzlQ26mM836c4HEat1PLV6t5jDkzjnBDt-oVKyh9LmsihKjNWKN5G1HhNu49z-EkOuPYUCwWtZz-OMrKNTAt9PJKi6asVNunIHZKS48VzNyNDre1w8DjnKA30Y2inAiB41XksNfKS"
-    },
-    {
-      "title": "urbania.pe",
-      "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGW0mDxB5f2hxImaS2iJrcAJKXv6wuGPIHoJzl7ywXPun3W_F6LwNkPZXDRK06xTJWwAJ1dL-NG48QVCqZ6EjhqZ52tq4aA7HNHxayUcQDxHb3fMhVtfU2rKoC3wiYyRx3tsZwoy6kR3xHj1oWvXpLbbKEjtFouKtc="
-    },
-    {
-      "title": "youtube.com",
-      "url": "https://vertexaisearch.cloud.google.com/grounding-api-redirect/AUZIYQGbyQ7irV56xTKXffxi3E9Z4l-8N9GqQz4-NLAkrVkZT8B8YzC3dioR9TokhPYk7-W-b5U71cQX870FfMfD5dPmP0QXM4XyckmwvTuaVoc1l-S7fGUGyLw7d2I-9GtaRrs="
-    }
-  ],
+  "updatedAt": "2026-12-26T12:08:09.174Z",
+  "title": "Terreno en San Antonio - Arturo Carvallo Freire",
+  "sections": [],
+  "plainText": "",
+  "sources": [],
   "metadata": {
     "operacion": "Venta",
     "tipoInmueble": "Terreno",
     "distrito": "San Antonio",
     "areaTotal": "309 m²",
-    "habitaciones": "0",
-    "banos": "0",
     "cocheras": "0",
-    "depositos": "0",
-    "esConstructora": false
+    "depositos": "0"
   },
   "rawInput": "",
   "exactAddress": "Condominio Los Andenes De San Antonio",
@@ -108,9 +54,10 @@
       "Escribenos hoy"
     ],
     "recommendedCTA": "Enviar mensaje de WhatsApp",
-    "updatedAt": "2026-12-26T12:08:08.158Z"
+    "updatedAt": "2026-12-26T12:08:09.174Z"
   },
   "esConstructora": false,
   "omitirCertificadoVencido": false,
-  "repoPath": "registros/terreno-en-san-antonio-arturo-carvallo-freire-42ee8f37-65cf-4541-8f2a-d3a8e1e265f0.json"
+  "repoPath": "registros/terreno-en-san-antonio-arturo-carvallo-freire-42ee8f37-65cf-4541-8f2a-d3a8e1e265f0.json",
+  "crmStatus": "alta"
 }
