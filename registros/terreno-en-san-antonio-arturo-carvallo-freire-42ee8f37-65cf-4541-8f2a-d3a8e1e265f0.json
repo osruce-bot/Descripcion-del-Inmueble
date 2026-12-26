@@ -1,0 +1,32 @@
+{
+  "id": "42ee8f37-65cf-4541-8f2a-d3a8e1e265f0",
+  "createdAt": "2026-12-26T11:13:59.552Z",
+  "updatedAt": "2026-12-26T11:13:59.552Z",
+  "title": "Terreno en San Antonio - Arturo Carvallo Freire",
+  "sections": [],
+  "plainText": "",
+  "rawInput": "",
+  "metadata": {
+    "operacion": "Venta",
+    "tipoInmueble": "Terreno",
+    "distrito": "San Antonio",
+    "areaTotal": "309 m²",
+    "cocheras": "0",
+    "depositos": "0"
+  },
+  "district": "San Antonio",
+  "exactAddress": "Condominio Los Andenes De San Antonio",
+  "areaTechada": "309",
+  "moneda": "USD",
+  "precio": "65000",
+  "cocheras": "0",
+  "depositos": "0",
+  "adId": "1202144",
+  "ownerName": "Arturo Carvallo Freire",
+  "suiteLinked": true,
+  "suitePropertyId": "prop-1792537213128",
+  "sources": [],
+  "esConstructora": false,
+  "omitirCertificadoVencido": false,
+  "repoPath": "registros/terreno-en-san-antonio-arturo-carvallo-freire-42ee8f37-65cf-4541-8f2a-d3a8e1e265f0.json"
+}
