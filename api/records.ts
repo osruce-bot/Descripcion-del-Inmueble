@@ -274,13 +274,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         body: putPayload(existingSha),
       });
 
-      for (let attempt = 1; attempt <= 4 && putRes.status === 409; attempt += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 200 * attempt));
-        const refreshedSha = await getLatestGitHubSha(putUrl, gh.token, gh.branch, {
-          owner: gh.owner,
-          repo: gh.repo,
-          repoPath,
-        });
+      for (let attempt = 1; attempt <= 5 && putRes.status === 409; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 350 * attempt));
+        const refreshedSha = await getLatestGitHubSha(
+          putUrl,
+          gh.token,
+          gh.branch,
+          attempt % 2 === 1
+            ? { owner: gh.owner, repo: gh.repo, repoPath }
+            : undefined
+        );
         if (refreshedSha) {
           existingSha = refreshedSha;
         }

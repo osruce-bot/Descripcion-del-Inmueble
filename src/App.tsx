@@ -129,6 +129,9 @@ export default function App() {
   const metaAdsRef = useRef<MetaAdsWindowHandle>(null);
   const lastAutoNearbyRef = useRef<string>('');
   const hasAutoReconciledCrmRef = useRef(false);
+  const skipNextAutoSaveRef = useRef(false);
+  const saveInFlightRef = useRef(false);
+  const pendingSaveRef = useRef(false);
 
   // Auto-lookup Radio 1 km when both exactAddress and district are entered
   useEffect(() => {
@@ -456,6 +459,7 @@ export default function App() {
   }, [authChecked, username, isLoadingRecords, crmProperties]);
 
   function handleSelectCrmProperty(prop: CrmProperty, autoNotice?: string) {
+    skipNextAutoSaveRef.current = true;
     setLinkedCrmProperty(prop);
     setCrmSyncMessage(null);
     setAutoMatchedNotice(autoNotice || null);
@@ -1234,9 +1238,13 @@ export default function App() {
 
   useEffect(() => {
     if (!result || result.status !== 'ready') return;
+    if (skipNextAutoSaveRef.current) {
+      skipNextAutoSaveRef.current = false;
+      return;
+    }
     const timer = setTimeout(() => {
       void handleSaveRecord();
-    }, 1500);
+    }, 1800);
     return () => clearTimeout(timer);
   }, [
     result?.title,
@@ -1258,6 +1266,11 @@ export default function App() {
 
   async function handleSaveRecord() {
     if (!result || result.status !== 'ready' || !result.title || !result.sections) return;
+    if (saveInFlightRef.current) {
+      pendingSaveRef.current = true;
+      return;
+    }
+    saveInFlightRef.current = true;
     setIsSaving(true);
     setSaveMessage(null);
     setError(null);
@@ -1356,7 +1369,7 @@ export default function App() {
       }
 
       const saved = data.record || record;
-      const updated = [saved, ...records.filter((r) => r.id !== saved.id)];
+      const updated = sortRecordsByIdDesc([saved, ...records.filter((r) => r.id !== saved.id)]);
       setRecords(updated);
       localStorage.setItem(LOCAL_STORAGE_KEY, JSON.stringify(updated));
       setActiveRecordId(saved.id);
@@ -1367,10 +1380,18 @@ export default function App() {
           ? 'Guardado en el repositorio GitHub'
           : 'Guardado localmente'
       );
+      if (linkedCrmProperty || saved.suitePropertyId) {
+        void handleSyncToCrm();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Error al guardar el registro.');
     } finally {
       setIsSaving(false);
+      saveInFlightRef.current = false;
+      if (pendingSaveRef.current) {
+        pendingSaveRef.current = false;
+        void handleSaveRecord();
+      }
     }
   }
 
@@ -1396,6 +1417,15 @@ export default function App() {
   }
 
   function handleLoadRecord(record: PropertyRecord) {
+    skipNextAutoSaveRef.current = true;
+    const matchedCrm = crmProperties.find(
+      (p) =>
+        (record.suitePropertyId && p.id === record.suitePropertyId) ||
+        (record.adId && normalizeForSearch(p.systemId || p.id) === normalizeForSearch(record.adId))
+    );
+    setLinkedCrmProperty(matchedCrm || null);
+    setAutoMatchedNotice(null);
+    setCrmSyncMessage(null);
     setActiveRecordId(record.id);
     setActiveRepoPath(record.repoPath);
     setActiveSha(record.sha);
@@ -1438,11 +1468,16 @@ export default function App() {
       sources: record.sources,
       metadata: record.metadata,
     });
-    if (record.whatsappMessage) {
-      whatsappRef.current?.applyCrmData({
-        existingMessage: record.whatsappMessage,
-      });
-    }
+    whatsappRef.current?.resetOutput();
+    const formattedPrice = record.precio
+      ? `${record.moneda === 'PEN' ? 'S/' : 'USD'} ${record.precio}`
+      : '';
+    whatsappRef.current?.applyCrmData({
+      priceInfo: formattedPrice,
+      listingUrl: matchedCrm?.listingUrl || '',
+      videoUrl: matchedCrm?.videoUrl || '',
+      existingMessage: record.whatsappMessage,
+    });
     setIsEditingAd(false);
     setActiveWindow('anuncio');
     setIsDrawerOpen(false);
@@ -1464,6 +1499,7 @@ export default function App() {
   }
 
   function handleNewListing() {
+    skipNextAutoSaveRef.current = true;
     setActiveRecordId(null);
     setActiveRepoPath(undefined);
     setActiveSha(undefined);
