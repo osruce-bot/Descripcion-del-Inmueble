@@ -108,5 +108,6 @@
   },
   "esConstructora": false,
   "omitirCertificadoVencido": false,
-  "repoPath": "registros/departamento-flat-en-la-molina-arturo-pineda-8689f90d-9047-4fcf-91a0-7d10df9fb31a.json"
+  "repoPath": "registros/departamento-flat-en-la-molina-arturo-pineda-8689f90d-9047-4fcf-91a0-7d10df9fb31a.json",
+  "crmStatus": "alta"
 }
