@@ -1,7 +1,7 @@
 {
   "id": "crm-prop-1788546950811",
-  "createdAt": "2026-12-26T11:48:14.432Z",
-  "updatedAt": "2026-12-26T11:48:14.432Z",
+  "createdAt": "2026-12-26T11:57:21.770Z",
+  "updatedAt": "2026-12-26T11:57:21.770Z",
   "title": "Terreno en Chilca - Javier Calvo Perez Badiola",
   "sections": [],
   "plainText": "",
@@ -28,6 +28,5 @@
   "sources": [],
   "esConstructora": false,
   "omitirCertificadoVencido": false,
-  "crmStatus": "alta",
   "repoPath": "registros/terreno-en-chilca-javier-calvo-perez-badiola-crm-prop-1788546950811.json"
 }
