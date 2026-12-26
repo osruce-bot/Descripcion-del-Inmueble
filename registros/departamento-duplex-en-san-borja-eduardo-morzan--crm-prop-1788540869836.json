@@ -1,14 +1,11 @@
 {
   "id": "crm-prop-1788540869836",
   "createdAt": "2026-12-26T11:48:19.070Z",
-  "updatedAt": "2026-12-26T11:48:19.070Z",
+  "updatedAt": "2026-12-26T11:49:00.523Z",
   "title": "Departamento duplex en San Borja - Eduardo Morzan Belaunde",
   "sections": [],
   "plainText": "",
-  "rawInput": "",
   "sources": [],
-  "esConstructora": false,
-  "omitirCertificadoVencido": false,
   "metadata": {
     "operacion": "Venta",
     "tipoInmueble": "Departamento Duplex",
@@ -19,13 +16,9 @@
     "cocheras": "2",
     "depositos": "0"
   },
-  "adId": "1193198",
-  "suiteLinked": true,
-  "suitePropertyId": "prop-1788540869836",
-  "crmStatus": "alta",
+  "rawInput": "",
+  "exactAddress": "Jr. Trinidad 277 Dpto 302",
   "district": "San Borja",
-  "exactAddress": "Jr. Trinidad 277 Dpto 302 ",
-  "ownerName": "Eduardo Morzan Belaunde",
   "areaTotal": "296",
   "areaTechada": "296",
   "operacion": "Venta",
@@ -36,5 +29,11 @@
   "banos": "3.5",
   "cocheras": "2",
   "depositos": "0",
+  "adId": "1193198",
+  "ownerName": "Eduardo Morzan Belaunde",
+  "suiteLinked": true,
+  "suitePropertyId": "prop-1788546950811",
+  "esConstructora": false,
+  "omitirCertificadoVencido": false,
   "repoPath": "registros/departamento-duplex-en-san-borja-eduardo-morzan--crm-prop-1788540869836.json"
 }
