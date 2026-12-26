@@ -35,5 +35,6 @@
   "banos": "2.5",
   "cocheras": "1",
   "depositos": "0",
-  "repoPath": "registros/departamento-duplex-en-san-miguel-carlos-neyra-c-crm-prop-1788538107251.json"
+  "repoPath": "registros/departamento-duplex-en-san-miguel-carlos-neyra-c-crm-prop-1788538107251.json",
+  "crmStatus": "alta"
 }
