@@ -58,5 +58,6 @@
   },
   "esConstructora": false,
   "omitirCertificadoVencido": false,
-  "repoPath": "registros/terreno-en-san-antonio-arturo-carvallo-freire-42ee8f37-65cf-4541-8f2a-d3a8e1e265f0.json"
+  "repoPath": "registros/terreno-en-san-antonio-arturo-carvallo-freire-42ee8f37-65cf-4541-8f2a-d3a8e1e265f0.json",
+  "crmStatus": "alta"
 }
